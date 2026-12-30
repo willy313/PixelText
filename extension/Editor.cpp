@@ -18,15 +18,19 @@ void drawInFrameEditor(DarkEdif::Surface& editor, const EDITDATA* edPtr, int lef
 		int left = 0, top = 0;
 		std::unique_ptr<platform::Picture> picture;
 	};
-	static std::map<const EDITDATA*, Kept> pictures;
+	// Never destroyed: when Fusion closes, the code that frees a picture may already be gone
+	static auto& pictures = *new std::map<const EDITDATA*, Kept>;
+	constexpr std::size_t mostKept = 200;
+	if (pictures.size() > mostKept)
+		pictures.clear();
 
-	std::string data(savedBlock(edPtr));
+	const std::string_view data = savedBlock(edPtr);
 	Kept& kept = pictures[edPtr];
 	if (!kept.picture || kept.data != data)
 	{
 		std::string error;
 		const EditorPicture made = drawForEditor(readObject(edPtr, error));
-		kept = { std::move(data), made.left, made.top, std::make_unique<platform::Picture>(nullptr, made.image) };
+		kept = { std::string(data), made.left, made.top, std::make_unique<platform::Picture>(nullptr, made.image) };
 	}
 	kept.picture->draw(editor, left + kept.left, top + kept.top);
 }
