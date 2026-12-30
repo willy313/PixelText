@@ -17,4 +17,7 @@ struct EditorPicture
 };
 EditorPicture drawForEditor(const Project& project);
 
+// Dashes in two colors, which can be seen on every background
+void drawDashedFrame(Image& image, const Rect& area);
+
 }

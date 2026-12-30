@@ -39,9 +39,11 @@ AreaSettings nameSign(const TextArea& area)
 	return sign;
 }
 
-constexpr int outlineColor = 0x1F5FBF, dashColor = 0xFFFFFF;
+}
 
-void fill(Image& image, const Rect& area, int color)
+static constexpr int outlineColor = 0x1F5FBF, dashColor = 0xFFFFFF;
+
+static void fill(Image& image, const Rect& area, int color)
 {
 	const Rect inside = common(area, { 0, 0, image.width, image.height });
 	for (int y = inside.top; y < inside.bottom; ++y)
@@ -49,8 +51,7 @@ void fill(Image& image, const Rect& area, int color)
 			image.blend(x, y, color, 255);
 }
 
-// Dashes in two colors can be seen on every background
-void drawOutline(Image& image, const Rect& area)
+void drawDashedFrame(Image& image, const Rect& area)
 {
 	constexpr int dash = 4;
 	const auto dashes = [&](int from, int to, auto pieceAt)
@@ -62,8 +63,6 @@ void drawOutline(Image& image, const Rect& area)
 		dashes(area.left, area.right, [&](int from, int to) { return Rect{ from, y, to, y + 1 }; });
 	for (const int x : { area.left, area.right - 1 })
 		dashes(area.top, area.bottom, [&](int from, int to) { return Rect{ x, from, x + 1, to }; });
-}
-
 }
 
 Rect objectRectangle(const Project& project)
@@ -96,7 +95,7 @@ EditorPicture drawForEditor(const Project& project)
 	for (std::size_t i = 0; i < areas.all().size(); ++i)
 	{
 		TextArea &area = *areas.all()[i], &sign = *signs.all()[i];
-		drawOutline(result.image, moved(area.area(), -all.left, -all.top));
+		drawDashedFrame(result.image, moved(area.area(), -all.left, -all.top));
 		fill(result.image, moved(sign.area(), -all.left, -all.top), outlineColor);
 		sign.draw(result.image, all.left, all.top);
 		area.draw(result.image, all.left, all.top);      // last, so that the name never hides the text

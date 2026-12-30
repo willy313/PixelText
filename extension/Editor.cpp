@@ -1,4 +1,5 @@
 #include "Editor.hpp"
+#include "AreaWindow.hpp"
 #include "ObjectData.hpp"
 #include "Platform.hpp"
 #include "core/editor_picture.h"
@@ -28,6 +29,18 @@ void drawInFrameEditor(DarkEdif::Surface& editor, const EDITDATA* edPtr, int lef
 		kept = { std::move(data), made.left, made.top, std::make_unique<platform::Picture>(nullptr, made.image) };
 	}
 	kept.picture->draw(editor, left + kept.left, top + kept.top);
+}
+
+bool editTextAreas(mv* mV, EDITDATA*& edPtr)
+{
+	std::string error;
+	Project project = readObject(edPtr, error);
+	if (!error.empty())
+		DarkEdif::MsgBox::Error(_T("Pixel Text"), _T("%s.\n\nThe window now opens with the standard settings. Click Cancel to keep the object as it is."), DarkEdif::UTF8ToTString(error).c_str());
+	if (!showAreaWindow(mV->mvHEditWin, project) || !writeObject(mV, edPtr, project))
+		return false;
+	mvInvalidateObject(mV, edPtr);
+	return true;
 }
 
 #endif

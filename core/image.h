@@ -41,6 +41,16 @@ inline Rect around(const Rect& a, const Rect& b)
 // Multiplies two values from 0 to 255 that stand for 0 to 1
 constexpr std::uint32_t scale(std::uint32_t a, std::uint32_t b) { return (a * b + 127) / 255; }
 
+// One pixel (0xAARRGGBB, the color already multiplied by the alpha) with another one put over it
+constexpr std::uint32_t over(std::uint32_t below, std::uint32_t above)
+{
+	const std::uint32_t left = 255 - (above >> 24);
+	std::uint32_t result = 0;
+	for (int shift = 0; shift < 32; shift += 8)
+		result |= ((above >> shift & 255) + scale(below >> shift & 255, left)) << shift;
+	return result;
+}
+
 struct Image
 {
 	int width = 0, height = 0;
@@ -56,15 +66,7 @@ struct Image
 	{
 		std::uint32_t& pixel = at(x, y);
 		const std::uint32_t source = alpha << 24 | scale(color >> 16 & 255, alpha) << 16 | scale(color >> 8 & 255, alpha) << 8 | scale(color & 255, alpha);
-		if (alpha == 255 || pixel == 0)
-		{
-			pixel = source;
-			return;
-		}
-		std::uint32_t result = 0;
-		for (int shift = 0; shift < 32; shift += 8)
-			result |= ((source >> shift & 255) + scale(pixel >> shift & 255, 255 - alpha)) << shift;
-		pixel = result;
+		pixel = alpha == 255 || pixel == 0 ? source : over(pixel, source);
 	}
 };
 

@@ -16,7 +16,7 @@ pixeltext::Project readObject(const EDITDATA* edPtr, std::string& error)
 	if (block.empty())
 	{
 		if (edPtr->projectSize != 0)
-			error = "The object's data is damaged";
+			error = "The settings of this Pixel Text object are damaged";
 		return {};
 	}
 	const std::unique_ptr<pixeltext::Project> project = pixeltext::readProject(block, error);

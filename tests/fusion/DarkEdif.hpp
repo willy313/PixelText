@@ -108,12 +108,17 @@ struct FusionDebugger
 
 }
 
-struct mv {};
+struct mv
+{
+	void* mvHEditWin = nullptr;
+	int redrawn = 0;
+};
 struct EDITDATA;
 struct CreateObjectInfo {};
 
 // Moves the data, as Fusion does. The tests free it.
 EDITDATA* mvReAllocEditData(mv*, EDITDATA* data, std::uint32_t newSize);
+inline void mvInvalidateObject(mv* mV, EDITDATA*) { ++mV->redrawn; }
 
 // ---- The connection between Fusion and the extension ----
 

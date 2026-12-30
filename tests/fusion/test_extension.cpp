@@ -1,5 +1,6 @@
 // The Fusion side: what the events of a game do with a Pixel Text object. The game is a stand-in, see DarkEdif.hpp.
 #include "../../extension/Common.hpp"
+#include "../../extension/AreaWindow.hpp"
 #include "../../extension/Editor.hpp"
 #include "../../extension/ObjectData.hpp"
 #include "../helpers.h"
@@ -14,6 +15,10 @@ EDITDATA* mvReAllocEditData(mv*, EDITDATA* data, std::uint32_t newSize)
 	std::free(data);
 	return moved;
 }
+
+// What the user does in the Text area window. True: they click OK
+static std::function<bool(Project&)> userInWindow;
+bool pixeltext::showAreaWindow(void*, Project& project) { return userInWindow(project); }
 
 struct SavedObject
 {
@@ -358,7 +363,7 @@ TEST("Text areas and fonts are saved in the object, also when they change size")
 	CHECK(project.fonts.find("Blocks") != nullptr);
 
 	object.data->projectSize += 1;                        // damaged
-	CHECK_EQUAL(readObject(object.data, error).areas.front().name + ": " + error, "main: The object's data is damaged");
+	CHECK_EQUAL(readObject(object.data, error).areas.front().name + ": " + error, "main: The settings of this Pixel Text object are damaged");
 }
 
 TEST("The frame editor draws the object, and draws it anew when it was changed")
@@ -383,4 +388,25 @@ TEST("A new object has one empty text area")
 	CHECK(readObject(data, error).areas == Project{}.areas);
 	CHECK_EQUAL(error, "");
 	std::free(data);
+}
+
+TEST("The Text area window changes the object only after OK")
+{
+	SavedObject object(Stage::project([](AreaSettings& settings) { settings.name = "sign"; }));
+	mv editor;
+	std::string error;
+	const auto nameAfter = [&](bool ok)
+	{
+		userInWindow = [&](Project& project)
+		{
+			project.areas[0].name += "!";
+			return ok;
+		};
+		CHECK_EQUAL(editTextAreas(&editor, object.data), ok);
+		return readObject(object.data, error).areas[0].name;
+	};
+	CHECK_EQUAL(nameAfter(false), "sign");
+	CHECK_EQUAL(editor.redrawn, 0);
+	CHECK_EQUAL(nameAfter(true), "sign!");
+	CHECK_EQUAL(editor.redrawn, 1);
 }

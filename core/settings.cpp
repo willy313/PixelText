@@ -127,12 +127,12 @@ std::unique_ptr<Project> readProject(std::string_view data, std::string& error)
 	ByteReader reader(data);
 	if (reader.bytes(magic.size()) != magic)
 	{
-		error = "The settings of this Pixel Text object are damaged.";
+		error = "The settings of this Pixel Text object are damaged";
 		return nullptr;
 	}
 	if (reader.number<std::uint16_t>() > formatVersion)
 	{
-		error = "This Pixel Text object was saved by a newer version of the extension. Please update the extension.";
+		error = "This Pixel Text object was saved by a newer version of the extension";
 		return nullptr;
 	}
 	auto project = std::make_unique<Project>();
@@ -156,7 +156,7 @@ std::unique_ptr<Project> readProject(std::string_view data, std::string& error)
 	}
 	if (!reader.ok() || project->areas.empty())
 	{
-		error = "The settings of this Pixel Text object are damaged.";
+		error = "The settings of this Pixel Text object are damaged";
 		return nullptr;
 	}
 	return project;
