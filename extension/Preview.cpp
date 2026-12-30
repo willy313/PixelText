@@ -1,5 +1,4 @@
 #include "Preview.hpp"
-#include "core/editor_picture.h"
 #include "core/layout.h"
 
 namespace pixeltext
@@ -18,6 +17,16 @@ static std::uint32_t average(Image& image, int left, int top, int size)
 		result |= sum / static_cast<std::uint32_t>(size * size) << shift;
 	}
 	return result;
+}
+
+// Dashes in two colors, which can be seen on every background
+static void drawDashedFrame(Image& image, const Rect& area)
+{
+	const Rect inside = common(area, { 0, 0, image.width, image.height });
+	for (int y = inside.top; y < inside.bottom; ++y)
+		for (int x = inside.left; x < inside.right; ++x)
+			if (x == area.left || x == area.right - 1 || y == area.top || y == area.bottom - 1)
+				image.at(x, y) = (x - area.left + y - area.top) / 4 % 2 ? 0xFFFFFFFF : 0xFF1F5FBF;
 }
 
 void Preview::show(const AreaSettings& settings, const FontList& fonts)

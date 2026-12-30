@@ -366,24 +366,10 @@ TEST("Text areas and fonts are saved in the object, also when they change size")
 	CHECK_EQUAL(readObject(object.data, error).areas.front().name + ": " + error, "main: The settings of this Pixel Text object are damaged");
 }
 
-TEST("The frame editor draws the object, and draws it anew when it was changed")
-{
-	SavedObject object(Stage::project([](AreaSettings& settings) { settings.defaultText = "A"; }));
-	CHECK_EQUAL(object.data->objSize.width * 1000 + object.data->objSize.height, 100030);
-	DarkEdif::Surface editor{ Image(320, 240) };
-	drawInFrameEditor(editor, object.data, 40, 50);
-	CHECK_EQUAL(editor.image.at(45, 55), 0xFFFFFFFFu);
-	object.save(Stage::project([](AreaSettings& settings) { settings.defaultText = "A"; settings.textColor = 0xFF0000; }));
-	drawInFrameEditor(editor, object.data, 40, 50);
-	CHECK_EQUAL(editor.image.at(45, 55), 0xFFFF0000u);
-}
-
 TEST("A new object has one empty text area")
 {
 	auto* const data = static_cast<EDITDATA*>(std::calloc(1, sizeof(EDITDATA)));
 	data->eHeader.extSize = sizeof(EDITDATA);
-	setUpNewObject(data);
-	CHECK_EQUAL(data->objSize.width * 1000 + data->objSize.height, 200060);
 	std::string error;
 	CHECK(readObject(data, error).areas == Project{}.areas);
 	CHECK_EQUAL(error, "");
@@ -406,7 +392,5 @@ TEST("The Text area window changes the object only after OK")
 		return readObject(object.data, error).areas[0].name;
 	};
 	CHECK_EQUAL(nameAfter(false), "sign");
-	CHECK_EQUAL(editor.redrawn, 0);
 	CHECK_EQUAL(nameAfter(true), "sign!");
-	CHECK_EQUAL(editor.redrawn, 1);
 }

@@ -13,8 +13,6 @@ std::string_view savedBlock(const EDITDATA* edPtr);   // empty: a new object, or
 pixeltext::Project readObject(const EDITDATA* edPtr, std::string& error);
 
 #if EditorBuild
-void setUpNewObject(EDITDATA* edPtr);
-
 // Fusion moves the data when its size changes, so edPtr is another one afterwards. False: there was not enough memory.
 bool writeObject(mv* mV, EDITDATA*& edPtr, const pixeltext::Project& project);
 #endif

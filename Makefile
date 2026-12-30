@@ -38,7 +38,7 @@ build/area_window.exe: tools/area_window.cpp extension/windows/AreaWindow.cpp ex
 
 define compile
 	@mkdir -p $(@D)
-	$(CXX) $(CXXFLAGS) $(if $(findstring fusion/,$<)$(findstring extension/,$<),-I. -Itests/fusion) -MMD -c $< -o $@
+	$(CXX) $(CXXFLAGS) $(if $(findstring fusion/,$<)$(findstring extension/,$<),-I. -Itests/fusion) -MMD -MP -c $< -o $@
 endef
 build/fast/%.o: %.cpp
 	$(compile)

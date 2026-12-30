@@ -1,5 +1,4 @@
 #include "ObjectData.hpp"
-#include "core/editor_picture.h"
 #include <cstring>
 
 std::string_view savedBlock(const EDITDATA* edPtr)
@@ -26,18 +25,6 @@ pixeltext::Project readObject(const EDITDATA* edPtr, std::string& error)
 }
 
 #if EditorBuild
-static void fitToTextAreas(EDITDATA* edPtr, const pixeltext::Project& project)
-{
-	const pixeltext::Rect size = pixeltext::objectRectangle(project);
-	edPtr->objSize = { size.width(), size.height() };
-}
-
-void setUpNewObject(EDITDATA* edPtr)
-{
-	edPtr->projectStart = edPtr->projectSize = 0;
-	fitToTextAreas(edPtr, {});
-}
-
 bool writeObject(mv* mV, EDITDATA*& edPtr, const pixeltext::Project& project)
 {
 	const std::string block = pixeltext::saveProject(project);
@@ -50,7 +37,6 @@ bool writeObject(mv* mV, EDITDATA*& edPtr, const pixeltext::Project& project)
 	std::memcpy(reinterpret_cast<char*>(edPtr) + start, block.data(), size);
 	edPtr->projectStart = start;
 	edPtr->projectSize = size;
-	fitToTextAreas(edPtr, project);
 	return true;
 }
 #endif

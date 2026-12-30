@@ -48,17 +48,14 @@ Edit-File "$project/$name.Shared.vcxitems" '^(?=    <ClCompile Include="\$\(MSBu
 Edit-File "$project/$name.Windows.vcxproj" '(<Import Project="\.\.\\Lib\\FusionSDK_AfterMSPropSheets\.props"[^>]*/>)' ('$1' +
 	"<ItemDefinitionGroup><ClCompile><PreprocessorDefinitions>FUSION_INTERNAL_ACCESS;DARKEDIF_LOG_MIN_LEVEL=6;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile></ItemDefinitionGroup>")
 
-# ---- The frame editor calls our functions (extension/Editor.hpp) ----
+# ---- Fusion's editor: the template shows the icon in the frame editor, and Edit opens our window (extension/Editor.hpp) ----
 
 $editor = "$project/Edittime.cpp"
-Edit-File $editor '^#include "Common\.hpp"' "#include `"Editor.hpp`"`r`n#include `"ObjectData.hpp`""
-Edit-File $editor 'edPtr->objSize = DarkEdif::Size \{ 32, 32 \};.*$' 'setUpNewObject(edPtr);'
-Edit-File $editor 'Edif::SDK->ExtIcon->CopyToPoint\(frameSurf, .*$' 'drawInFrameEditor(frameSurf, edPtr, rc->left, rc->top);'
+Edit-File $editor '^#include "Common\.hpp"' '#include "Editor.hpp"'
+Edit-File $editor '// Init any custom EDITDATA stuff here.*$' 'edPtr->projectStart = edPtr->projectSize = 0;   // no text areas saved yet'
 Edit-File $editor '^.*#error Add your drawing tech here.*\r?\n.*FillImageWith.*\r?\n' ''
 Edit-File $editor '^\s*DarkEdif::SDKUpdater::RunUpdateNotifs\(mV, edPtr\);' '	// DarkEdif::SDKUpdater::RunUpdateNotifs: not used, the SDK''s list of updates does not know Pixel Text'
-# These two functions are comments in the template
-Edit-File $editor '^/\*\s*(?=^void FusionAPI GetObjectRect(?s:.*?)^}\s*^\*/)' ''
-Edit-File $editor '(?<=rc->bottom = rc->top \+ edPtr->objSize\.height;\s*^})\s*^\*/' ''
+# This function is a comment in the template
 Edit-File $editor '^/\*\s*(?=^BOOL FusionAPI EditObject)' ''
 Edit-File $editor '^\s*// do stuff\r?\n\s*return TRUE;\r?\n}\r?\n\*/' "`treturn editTextAreas(mV, edPtr);`r`n}"
 

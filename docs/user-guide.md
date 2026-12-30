@@ -16,8 +16,9 @@
 An object can hold as many **text areas** as you like: a dialog, a menu, the name of a place. Each has its own name, size and
 look. Events use the name.
 
-The dashed rectangles in the frame editor show where the text areas are and how wide their lines can be. They are never
-drawn in the game, and they do not limit where text can appear: events can put a text area anywhere on the screen.
+In the frame editor the object is only an icon. It is not shown in the game, and it does not limit where text can appear.
+Its place matters for one thing: **X** and **Y** in the Text area window are measured from the icon's top left corner. Put the
+icon in the top left corner of the frame, and they are simply positions on the screen, as they are in events.
 
 ## Your own font
 

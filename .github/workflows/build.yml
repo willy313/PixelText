@@ -52,7 +52,7 @@ jobs:
         shell: bash
         run: |
           find sdk/MFX -type f -size +0 -exec ls -l {} +
-          for name in CreateObject EditorDisplay GetObjectRect EditObject; do
+          for name in CreateObject EditorDisplay EditObject; do
             objdump -p "sdk/MFX/Extensions/Unicode/Pixel Text.mfx" | grep "$name"
           done
           for name in CreateRunObject HandleRunObject DisplayRunObject GetRunObjectCollisionMask; do

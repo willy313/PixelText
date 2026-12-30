@@ -11,7 +11,7 @@ struct EDITDATA final
 {
 	NO_DEFAULT_CTORS_OR_DTORS(EDITDATA);
 	extHeader eHeader;                          // required, must be the first
-	DarkEdif::Size objSize;                     // the object's rectangle in the frame editor
+	DarkEdif::Size objSize;                     // required by the SDK, not used: the frame editor shows the icon
 
 	// Where the text areas and fonts are: a block of data after the properties (ObjectData.hpp). 0, 0: a new object.
 	std::uint32_t projectStart, projectSize;

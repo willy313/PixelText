@@ -174,7 +174,7 @@ One Pixel Text object holds any number of **text areas**. A text area is a place
 
 **Position**
 
-- In the window, X and Y are measured from the object’s top-left corner and start at 0. Moving the object, in the frame editor or during the game, moves all its text areas.
+- In the window, X and Y are measured from the top-left corner of the object’s icon and start at 0. Moving the object, in the frame editor or during the game, moves all its text areas.
 - In actions, X and Y are positions on the screen. With Fusion’s own “Follow the frame” option on, they are positions in the frame.
 - Use Fusion’s own “Follow the frame” option (Properties, Runtime Options) instead of a property of our own. In the SDK this is `OEPREFS::SCROLLING_INDEPENDENT`. A new object should start with it off, so that text stays in place when the level scrolls. It applies to the whole object. Use two objects to have both kinds.
 - A text area attached to an object always follows it on the screen, whatever this option says. Its position is measured from the object’s own position (its hot spot). “Set area position” detaches it. “Detach from object” leaves it where it is.
@@ -195,7 +195,7 @@ One Pixel Text object holds any number of **text areas**. A text area is a place
 - Typed text gets its final size before the first character appears, so the text does not move while it is typed.
 - There is no maximum size. The user guide must say that long text can leave the screen, and recommend “Stay inside” for text of unknown length.
 
-**In the frame editor**, the object draws the outline, name and default text of every text area on top of the real background, at the size that the default text gives it. This is where the user sees them all together. The object’s rectangle starts at its top-left corner and encloses all its text areas. A text area that grows to the left or upwards can stick out of it.
+**In the frame editor**, the object is only its icon, 32 × 32 pixels. One object holds many text areas, which can overlap and which events move and make, so outlines in the frame would confuse more than they explain. The Text area window shows what each text area looks like.
 
 ### 4.2 Properties
 
@@ -434,7 +434,7 @@ There is one core, in C++. For HTML5 it is converted to JavaScript with Emscript
 
 **The object covers the window.** While the game runs, the object is as large as the game window, because Fusion draws an object only when its rectangle can be seen. It has an empty collision mask, so nothing collides with it.
 
-**In the editor.** The Text area window and the drawing in the frame editor use the same C++ core as the Windows runtime, so the preview cannot differ from the game. The window runs inside Fusion’s own process, and a crash there could close Fusion and lose unsaved work. Check all input, and never let an error leave the window’s code.
+**In the editor.** The Text area window uses the same C++ core as the Windows runtime, so the preview cannot differ from the game. The window runs inside Fusion’s own process, and a crash there could close Fusion and lose unsaved work. Check all input, and never let an error leave the window’s code.
 
 **Scaling the whole game.** A game window stretched by a non-whole factor can blur or distort any text, and the extension cannot prevent it. Test how each runtime scales its frame, and document the settings that keep pixels sharp.
 
@@ -454,7 +454,7 @@ There is one core, in C++. For HTML5 it is converted to JavaScript with Emscript
 | 2. Font tool | `Silver.ttf` exports with no settings. Text rebuilt from `Silver.pixelfont` matches a 19 px monochrome FreeType rendering pixel for pixel in an automated test |
 | 3. Core | The stress test below passes. Automated tests pass for tags, line breaking, ruby, paging, the sentence rule, sizes, growing, the waiting symbol, call tags, effects, Continue in every state and the storage format |
 | 4. Windows extension | The example in 4.7 runs in Fusion, with the text areas made by actions. Events fire once each. Continue in the frame that opens a dialog is ignored. 50 static text areas and one typing hold 60 fps on a test machine whose specification is recorded |
-| 5. Text area window | Everything in 4.2 and 4.3 works. The example in 4.7 runs with text areas made in the window. The preview at 100 % matches the running game pixel for pixel. Text areas survive saving, closing and reopening the project, and copying the object to another frame. The frame editor shows all text areas in the right places |
+| 5. Text area window | Everything in 4.2 and 4.3 works. The example in 4.7 runs with text areas made in the window. The preview at 100 % matches the running game pixel for pixel. Text areas survive saving, closing and reopening the project, and copying the object to another frame. |
 | 6. HTML5 | Layout and image tests match the Windows output exactly. The same example runs in a browser |
 | 7. Mac | Same tests and example pass in a Mac build |
 
@@ -496,3 +496,7 @@ There is one core, in C++. For HTML5 it is converted to JavaScript with Emscript
 - 3.6: `[wait]` at the end of a page is one stop.
 - 4.1: attached text areas are measured from the object’s hot spot; what detaches them.
 - 4.4: Continue in hidden and paused text areas; empty texts; the same text again.
+
+**Changed after the first try in Fusion**
+
+- 4.1: in the frame editor the object is only its icon. Before, it drew the outline, name and default text of every text area.
