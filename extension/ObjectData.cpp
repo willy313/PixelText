@@ -20,7 +20,9 @@ pixeltext::Project readObject(const EDITDATA* edPtr, std::string& error)
 		return {};
 	}
 	const std::unique_ptr<pixeltext::Project> project = pixeltext::readProject(block, error);
-	return project ? std::move(*project) : pixeltext::Project{};
+	if (!project)
+		return {};
+	return std::move(*project);
 }
 
 #if EditorBuild
@@ -39,7 +41,7 @@ void setUpNewObject(EDITDATA* edPtr)
 bool writeObject(mv* mV, EDITDATA*& edPtr, const pixeltext::Project& project)
 {
 	const std::string block = pixeltext::saveProject(project);
-	const std::uint32_t start = edPtr->projectSize != 0 ? edPtr->projectStart : edPtr->eHeader.extSize;
+	const std::uint32_t start = savedBlock(edPtr).empty() ? edPtr->eHeader.extSize : edPtr->projectStart;
 	const std::uint32_t size = static_cast<std::uint32_t>(block.size());
 	EDITDATA* const moved = static_cast<EDITDATA*>(mvReAllocEditData(mV, edPtr, start + size));
 	if (!moved)

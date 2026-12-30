@@ -2,7 +2,7 @@
 #   make -j test        all tests
 #   make -j test-safe   the same, but also finds memory and arithmetic errors (slower)
 #   make preview        a program that draws a text into a picture, see tools/preview.cpp
-CXXFLAGS := -std=c++17 -Wall -Wextra -Werror
+CXXFLAGS = -std=c++17 -Wall -Wextra -Werror $(mode)
 core := $(wildcard core/*.cpp)
 # Not extension/windows/, which needs Windows. tests/fusion/ has stand-ins for what it does.
 extension := $(wildcard extension/*.cpp)
@@ -14,14 +14,14 @@ test: build/fast/run
 test-safe: safe-part-0 safe-part-1 safe-part-2 safe-part-3
 safe-part-%: build/safe/run
 	$< $* 4
-build/fast/%: CXXFLAGS += -O2
-build/safe/%: CXXFLAGS += -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
-build/fast/extension/% build/safe/extension/% build/fast/tests/fusion/% build/safe/tests/fusion/%: CXXFLAGS += -I. -Itests/fusion $(allow_sdk_names)
+build/fast/%: mode := -O2
+build/safe/%: mode := -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
+build/%/run:
+	$(CXX) $(CXXFLAGS) $^ -o $@
+
 # DarkEdif gives a constant the name of its own type, which only g++ minds
 allow_sdk_names := $(shell $(CXX) --version | grep -q -i clang || echo -Wno-changes-meaning)
 
-build/%/run:
-	$(CXX) $(CXXFLAGS) $^ -o $@
 build/fast/run: $(sources:%.cpp=build/fast/%.o)
 build/safe/run: $(sources:%.cpp=build/safe/%.o)
 
@@ -29,9 +29,14 @@ preview: build/preview
 build/preview: build/fast/tools/preview.o $(core:%.cpp=build/fast/%.o)
 	$(CXX) $(CXXFLAGS) $^ -o $@
 
-build/fast/%.o build/safe/%.o: %.cpp
+define compile
 	@mkdir -p $(@D)
-	$(CXX) $(CXXFLAGS) -MMD -c $< -o $@
+	$(CXX) $(CXXFLAGS) $(if $(findstring fusion/,$<)$(findstring extension/,$<),-I. -Itests/fusion $(allow_sdk_names)) -MMD -c $< -o $@
+endef
+build/fast/%.o: %.cpp
+	$(compile)
+build/safe/%.o: %.cpp
+	$(compile)
 -include $(sources:%.cpp=build/fast/%.d) $(sources:%.cpp=build/safe/%.d)
 
 .PHONY: test test-safe preview
