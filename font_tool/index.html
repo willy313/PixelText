@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Text font tool</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+	<header>
+		<h1>Pixel Text font tool</h1>
+		<p>Makes a <code>.pixelfont</code> file from a pixel font, for the Pixel Text extension. Your font stays on your computer.</p>
+	</header>
+
+	<label id="drop" class="drop">
+		<input type="file" id="fontFile" accept=".ttf,.otf">
+		<strong>Drop a font here, or click to choose one</strong>
+		<span>.ttf or .otf</span>
+	</label>
+	<p id="message" role="status"></p>
+
+	<section id="result" hidden>
+		<div class="title">
+			<h2 id="fontName"></h2>
+			<button id="export" class="main">Export</button>
+		</div>
+		<p id="facts"></p>
+		<p id="japanese"></p>
+
+		<canvas id="preview"></canvas>
+		<label class="field">Sample text <textarea id="sample" rows="3" spellcheck="false">The quick brown fox jumps over the lazy dog.
+0123456789 !?&amp;%$#@ “quotes” – ÄÖÜß éñç
+「橋が壊れています。」川を渡るには、舟が必要です。</textarea></label>
+
+		<h3>Copyright and license</h3>
+		<p>Both are saved in the font file. Check whether you may use the font in a game, and whether you have to name its author.</p>
+		<label class="field">Copyright <textarea id="copyright" rows="2"></textarea></label>
+		<label class="field">License <textarea id="license" rows="4" placeholder="The font does not say what its license is. Look on the page you got it from, and paste the license here."></textarea></label>
+
+		<details>
+			<summary>More settings</summary>
+			<fieldset>
+				<legend>Characters to include</legend>
+				<div id="groups"></div>
+			</fieldset>
+			<label class="field">Only characters that are used in these text files (Latin and kana are always kept)
+				<input type="file" id="textFiles" multiple></label>
+			<label class="field">Pixel size of the font
+				<input type="number" id="size"></label>
+			<label class="field">Also save pictures and a readable list of all letters, only to look at
+				<button id="exportPictures" type="button">Save pictures and list</button></label>
+		</details>
+	</section>
+</main>
+<script src="opentype/opentype.min.js"></script>
+<script src="converter.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
