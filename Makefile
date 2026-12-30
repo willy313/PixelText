@@ -2,7 +2,7 @@
 #   make -j test        all tests
 #   make -j test-safe   the same, but also finds memory and arithmetic errors (slower)
 #   make preview        a program that draws a text into a picture, see tools/preview.cpp
-CXXFLAGS = -std=c++17 -Wall -Wextra -Werror $(mode)
+CXXFLAGS = -std=c++17 -Wall -Wextra -Werror $(gcc_only) $(mode)
 core := $(wildcard core/*.cpp)
 # Not extension/windows/, which needs Windows. tests/fusion/ has stand-ins for what it does.
 extension := $(wildcard extension/*.cpp)
@@ -19,8 +19,9 @@ build/safe/%: mode := -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=
 build/%/run:
 	$(CXX) $(CXXFLAGS) $^ -o $@
 
-# DarkEdif gives a constant the name of its own type, which only g++ minds
-allow_sdk_names := $(shell $(CXX) --version | grep -q -i clang || echo -Wno-changes-meaning)
+# Two warnings of g++ that are wrong here: DarkEdif gives a constant the name of its own type, and some versions of g++
+# see a dangling pointer in every string that is moved
+gcc_only := $(shell $(CXX) --version | grep -q -i clang || echo -Wno-changes-meaning -Wno-dangling-pointer)
 
 build/fast/run: $(sources:%.cpp=build/fast/%.o)
 build/safe/run: $(sources:%.cpp=build/safe/%.o)
@@ -31,7 +32,7 @@ build/preview: build/fast/tools/preview.o $(core:%.cpp=build/fast/%.o)
 
 define compile
 	@mkdir -p $(@D)
-	$(CXX) $(CXXFLAGS) $(if $(findstring fusion/,$<)$(findstring extension/,$<),-I. -Itests/fusion $(allow_sdk_names)) -MMD -c $< -o $@
+	$(CXX) $(CXXFLAGS) $(if $(findstring fusion/,$<)$(findstring extension/,$<),-I. -Itests/fusion) -MMD -c $< -o $@
 endef
 build/fast/%.o: %.cpp
 	$(compile)

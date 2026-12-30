@@ -67,6 +67,9 @@ Extension::Extension(RunObject* const object, const EDITDATA* const edPtr, const
 		areas.warn(dataError);
 }
 
+// The SDK's build tool looks for the links between the constructor and this line, so it must stay here
+Extension::~Extension() = default;
+
 // ---- Every frame ----
 
 REFLAG Extension::Handle()

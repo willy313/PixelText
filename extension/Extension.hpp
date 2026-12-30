@@ -24,7 +24,7 @@ public:
 		| OEPREFS::SCROLLING_INDEPENDENT;
 
 	Extension(RunObject* const rdPtr, const EDITDATA* const edPtr, const CreateObjectInfo* const cobPtr);
-	~Extension() = default;
+	~Extension();
 
 	DarkEdif::FusionDebugger FusionDebugger;
 
