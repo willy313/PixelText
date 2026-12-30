@@ -3,6 +3,7 @@
 #include "tags.h"
 #include "unicode.h"
 #include <algorithm>
+#include <memory>
 
 namespace pixeltext
 {
@@ -17,13 +18,13 @@ constexpr std::uint16_t formatVersion = 1;   // raise it only when older version
 void write(ByteWriter& writer, int value) { writer.number(static_cast<std::int32_t>(value)); }
 void write(ByteWriter& writer, bool value) { writer.number(static_cast<std::uint8_t>(value)); }
 void write(ByteWriter& writer, const std::string& value) { writer.number(static_cast<std::uint32_t>(value.size())), writer.bytes(value); }
-template <class Choice> requires std::is_enum_v<Choice>
+template <class Choice, class = std::enable_if_t<std::is_enum_v<Choice>>>
 void write(ByteWriter& writer, Choice value) { writer.number(static_cast<std::uint8_t>(value)); }
 
 void read(ByteReader& reader, int& value) { value = reader.number<std::int32_t>(); }
 void read(ByteReader& reader, bool& value) { value = reader.number<std::uint8_t>() != 0; }
 void read(ByteReader& reader, std::string& value) { value = std::string(reader.bytes(reader.number<std::uint32_t>())); }
-template <class Choice> requires std::is_enum_v<Choice>
+template <class Choice, class = std::enable_if_t<std::is_enum_v<Choice>>>
 void read(ByteReader& reader, Choice& value) { value = static_cast<Choice>(reader.number<std::uint8_t>()); }
 
 // The settings in the order they are saved. Add new ones at the end: older data then ends before them, and they keep their
@@ -58,6 +59,8 @@ AreaSettings readArea(std::string_view data)
 }
 
 }
+
+bool operator==(const AreaSettings& a, const AreaSettings& b) { return saveArea(a) == saveArea(b); }
 
 AreaSettings withValidNumbers(AreaSettings s)
 {
@@ -96,7 +99,7 @@ void FontList::add(std::shared_ptr<const Font> font)
 
 void FontList::remove(std::string_view name)
 {
-	std::erase_if(fonts, [&](const auto& font) { return sameName(font->name, name); });
+	fonts.erase(std::remove_if(fonts.begin(), fonts.end(), [&](const auto& font) { return sameName(font->name, name); }), fonts.end());
 }
 
 std::shared_ptr<const Font> FontList::find(std::string_view name) const

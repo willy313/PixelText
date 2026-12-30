@@ -20,7 +20,11 @@ struct Rect
 	int height() const { return bottom - top; }
 	bool empty() const { return right <= left || bottom <= top; }
 	bool contains(int x, int y) const { return x >= left && x < right && y >= top && y < bottom; }
-	bool operator==(const Rect&) const = default;
+	bool operator==(const Rect& other) const
+	{
+		return left == other.left && top == other.top && right == other.right && bottom == other.bottom;
+	}
+	bool operator!=(const Rect& other) const { return !(*this == other); }
 };
 
 inline Rect moved(const Rect& r, int x, int y) { return { r.left + x, r.top + y, r.right + x, r.bottom + y }; }

@@ -2,6 +2,7 @@
 #pragma once
 #include "font.h"
 #include <map>
+#include <tuple>
 
 namespace pixeltext
 {
@@ -22,14 +23,7 @@ public:
 	void clear() { shapes.clear(); }
 
 private:
-	struct Key
-	{
-		const Font* font;
-		char32_t character;
-		int size;
-		bool outline;
-		auto operator<=>(const Key&) const = default;
-	};
+	using Key = std::tuple<const Font*, char32_t, int, bool>;   // the arguments of get()
 	std::map<Key, Shape> shapes;
 };
 

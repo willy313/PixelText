@@ -22,7 +22,7 @@ TextArea* AreaList::find(std::string_view name)
 	const auto found = position(name);
 	if (found != areas.end())
 		return found->get();
-	outbox.warnings.push_back("There is no text area \"" + std::string(name) + "\"");
+	warn("There is no text area \"" + std::string(name) + "\"");
 	return nullptr;
 }
 
@@ -33,7 +33,7 @@ TextArea* AreaList::create(std::string_view name, std::string_view nameToCopy, i
 		return nullptr;
 	if (name.empty())
 	{
-		outbox.warnings.push_back("A new text area needs a name");
+		warn("A new text area needs a name");
 		return nullptr;
 	}
 	AreaSettings settings = original->settings();
@@ -44,7 +44,7 @@ TextArea* AreaList::create(std::string_view name, std::string_view nameToCopy, i
 	settings.defaultText.clear();
 	if (const auto existing = position(name); existing != areas.end())
 	{
-		outbox.warnings.push_back("The new text area \"" + std::string(name) + "\" replaces the one with the same name");
+		warn("The new text area \"" + std::string(name) + "\" replaces the one with the same name");
 		areas.erase(existing);
 	}
 	return areas.emplace_back(std::make_unique<TextArea>(std::move(settings), fonts, outbox)).get();

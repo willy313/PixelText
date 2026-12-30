@@ -53,7 +53,11 @@ public:
 	Rect area() const;                      // after growing
 	Rect drawnArea() const;                 // with everything that may stick out: outline, shadow, moving letters
 	void draw(Image& image, int left, int top);   // the image shows the part of drawnArea() that starts at left, top
-	unsigned looks() const { return lookNumber; } // changes whenever the text area has to be drawn again
+	unsigned looks() const { return lookNumber; } // changes when it has to be drawn again; never the same for two text areas
+
+	// The game object that the text area follows, by a number of the platform; 0 = none. While it follows one, its position
+	// is measured from that object.
+	int followed = 0;
 
 private:
 	void useFonts();
@@ -61,7 +65,7 @@ private:
 	Layout layOutText(const TaggedText& text, bool typed) const;
 	void prepareSymbol();
 	void showTextAtOnce();
-	void drawAgain() { ++lookNumber; }
+	void drawAgain();
 	void sendEvents();
 	void warn(const std::vector<std::string>& messages);
 	Rect inside() const;                    // the area without its padding
@@ -75,7 +79,7 @@ private:
 	std::shared_ptr<const Font> font, rubyFont;   // rubyFont: null when there is none
 	ShapeCache shapes;
 
-	std::string written;
+	std::string written;                    // the text with its tags
 	Playback playback;
 	bool visible;
 	bool textIsNew = true;                  // Continue is ignored in the frame in which the text was set

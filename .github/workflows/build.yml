@@ -1,0 +1,54 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    # Every Monday, with the newest version of the SDK: shows early what an update of the SDK would break
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+env:
+  # The version of the DarkEdif SDK that releases are built with. Change it on purpose, see docs/building.md.
+  SDK_VERSION: ${{ github.event_name == 'schedule' && 'HEAD' || '6bdf798e7733806a53fca3a7ac36e6eb6b8db57b' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -j4 test
+      - run: make -j4 test-safe
+      - name: Font tool
+        run: |
+          pip install fonttools freetype-py
+          python3 tests/test_font_tool.py
+
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the DarkEdif SDK
+        shell: bash
+        run: |
+          git init sdk
+          git -C sdk fetch --depth 1 https://github.com/SortaCore/MMF2Exts.git "$SDK_VERSION"
+          git -C sdk checkout -B master FETCH_HEAD
+      - run: ./ci/assemble.ps1 -Sdk sdk
+        shell: pwsh
+      - uses: microsoft/setup-msbuild@v2
+      - name: Compile for the editor and for the built game
+        shell: pwsh
+        run: |
+          $sdk = (Resolve-Path sdk).Path
+          foreach ($version in "Edittime Unicode", "Runtime Unicode") {
+            msbuild "$sdk/DarkEdif/Pixel Text/Pixel Text.Windows.vcxproj" /m /v:minimal /p:Configuration="$version" /p:Platform=Win32 /p:SolutionDir="$sdk\"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pixel Text for Fusion
+          path: sdk/MFX/**
+          if-no-files-found: error

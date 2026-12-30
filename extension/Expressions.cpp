@@ -1,0 +1,92 @@
+// The expressions, in the order of the menu. For a text area that does not exist they return 0 or an empty text.
+#include "Common.hpp"
+#include "core/tags.h"
+
+using namespace pixeltext;
+
+static const TCHAR* returned(Edif::Runtime& runtime, const std::string& text)
+{
+	return runtime.CopyString(DarkEdif::UTF8ToTString(text).c_str());
+}
+
+// ---- Text ----
+
+int Extension::VisibleLetters(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	return found ? found->visibleLetters() : 0;
+}
+
+const TCHAR* Extension::LastLetter(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	return returned(Runtime, found ? found->lastLetter() : std::string());
+}
+
+int Extension::LineCount(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	return found ? found->state().page().lines.end - found->state().page().lines.begin : 0;
+}
+
+int Extension::LineY(const TCHAR* area, int line)
+{
+	const TextArea* const found = find(area);
+	return found ? placeInEvents(*found).y + found->lineTop(line - 1) : 0;
+}
+
+int Extension::TextWidth(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	return found ? found->state().page().width : 0;
+}
+
+int Extension::TextHeight(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	return found ? found->state().page().height : 0;
+}
+
+const TCHAR* Extension::CallName() { return returned(Runtime, currentEvent.call); }
+
+const TCHAR* Extension::PlainText(const TCHAR* text) { return returned(Runtime, withoutTags(DarkEdif::TStringToUTF8(text))); }
+
+// ---- Text area ----
+
+int Extension::Page(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	return found ? found->state().pageNumber() + 1 : 0;
+}
+
+int Extension::PageCount(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	return found ? static_cast<int>(found->state().layout().pages.size()) : 0;
+}
+
+int Extension::AreaX(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	return found ? placeInEvents(*found).x + found->area().left : 0;
+}
+
+int Extension::AreaY(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	return found ? placeInEvents(*found).y + found->area().top : 0;
+}
+
+int Extension::AreaWidth(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	return found ? found->area().width() : 0;
+}
+
+int Extension::AreaHeight(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	return found ? found->area().height() : 0;
+}
+
+const TCHAR* Extension::EventArea() { return returned(Runtime, currentEvent.area); }

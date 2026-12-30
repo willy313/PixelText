@@ -1,0 +1,914 @@
+{
+	"Identifier": "PXTX",
+	"Dependencies": [
+		""
+	],
+	"UK English": {
+		"About": {
+			"Name": "Pixel Text",
+			"Author": "Pixel Text",
+			"Comment": "Shows sharp pixel font text with typing, pages, colors and moving letters",
+			"Copyright": "See https://github.com/willy313/PixelText",
+			"Help": "",
+			"URL": "https://github.com/willy313/PixelText"
+		},
+		"ActionMenu": [
+			"---",
+			[
+				"Text",
+				[
+					0,
+					"Set text"
+				],
+				[
+					1,
+					"Continue (finish typing or next page)"
+				],
+				"---",
+				[
+					2,
+					"Pause typing"
+				],
+				[
+					3,
+					"Resume typing"
+				]
+			],
+			[
+				"Text area",
+				[
+					4,
+					"Create text area"
+				],
+				[
+					5,
+					"Destroy text area"
+				],
+				"---",
+				[
+					6,
+					"Set area position"
+				],
+				[
+					7,
+					"Set area size"
+				],
+				[
+					8,
+					"Set what happens if text doesn't fit"
+				],
+				"---",
+				[
+					9,
+					"Attach to object"
+				],
+				[
+					10,
+					"Detach from object"
+				],
+				"---",
+				[
+					11,
+					"Show text area"
+				],
+				[
+					12,
+					"Hide text area"
+				],
+				"---",
+				[
+					"Typing and pages",
+					[
+						13,
+						"Set how text appears"
+					],
+					[
+						14,
+						"Set typing speed"
+					],
+					"---",
+					[
+						15,
+						"End pages at sentences (on or off)"
+					],
+					[
+						16,
+						"Set page transition"
+					],
+					"---",
+					[
+						17,
+						"Set waiting symbol"
+					]
+				],
+				[
+					"Style",
+					[
+						18,
+						"Set font"
+					],
+					[
+						19,
+						"Set ruby font"
+					],
+					[
+						20,
+						"Set text size"
+					],
+					[
+						21,
+						"Set text color"
+					],
+					"---",
+					[
+						22,
+						"Set alignment"
+					],
+					[
+						23,
+						"Set vertical alignment"
+					],
+					[
+						24,
+						"Set line spacing"
+					],
+					[
+						25,
+						"Set padding"
+					],
+					"---",
+					[
+						26,
+						"Set outline"
+					],
+					[
+						27,
+						"Set shadow"
+					]
+				]
+			],
+			"---"
+		],
+		"ConditionMenu": [
+			"---",
+			[
+				"Text",
+				[
+					0,
+					"On typing started"
+				],
+				[
+					1,
+					"On waiting for Continue"
+				],
+				[
+					2,
+					"On dialog ended"
+				],
+				"---",
+				[
+					3,
+					"On [call] tag reached"
+				],
+				[
+					4,
+					"On letter typed"
+				],
+				"---",
+				[
+					5,
+					"Text is being typed"
+				],
+				[
+					6,
+					"Text is waiting for Continue"
+				]
+			],
+			[
+				"Text area",
+				[
+					7,
+					"Text area is visible"
+				],
+				[
+					8,
+					"Text area is on the last page"
+				],
+				"---",
+				[
+					9,
+					"Mouse pointer is over text area"
+				]
+			],
+			"---"
+		],
+		"ExpressionMenu": [
+			"---",
+			[
+				"Text",
+				[
+					0,
+					"Number of letters shown so far"
+				],
+				[
+					1,
+					"Last typed letter"
+				],
+				"---",
+				[
+					2,
+					"Number of lines on this page"
+				],
+				[
+					3,
+					"Y position of a line"
+				],
+				"---",
+				[
+					4,
+					"Text width"
+				],
+				[
+					5,
+					"Text height"
+				],
+				"---",
+				[
+					6,
+					"Name in the [call] tag"
+				],
+				"---",
+				[
+					7,
+					"Text with tags turned off"
+				]
+			],
+			[
+				"Text area",
+				[
+					8,
+					"Current page"
+				],
+				[
+					9,
+					"Number of pages"
+				],
+				"---",
+				[
+					10,
+					"Area X position"
+				],
+				[
+					11,
+					"Area Y position"
+				],
+				[
+					12,
+					"Area width"
+				],
+				[
+					13,
+					"Area height"
+				],
+				"---",
+				[
+					14,
+					"Name of the text area that triggered the event"
+				]
+			],
+			"---"
+		],
+		"Actions": [
+			{
+				"Title": "Set text of %0 to %1",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Text",
+						"Text to show (tags allowed)"
+					]
+				]
+			},
+			{
+				"Title": "Continue text in %0",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "Pause typing in %0",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "Resume typing in %0",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "Create text area %0 like %1 at (%2, %3)",
+				"Parameters": [
+					[
+						"Text",
+						"Name of the new text area"
+					],
+					[
+						"Text",
+						"Text area to copy size and look from (empty = the first one)"
+					],
+					[
+						"Integer",
+						"X position on the screen"
+					],
+					[
+						"Integer",
+						"Y position on the screen"
+					]
+				]
+			},
+			{
+				"Title": "Destroy text area %0",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "Set position of %0 to (%1, %2)",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Integer",
+						"X position on the screen"
+					],
+					[
+						"Integer",
+						"Y position on the screen"
+					]
+				]
+			},
+			{
+				"Title": "Set size of %0 to %1 x %2",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Integer",
+						"Width in pixels (smallest width if the area can grow)"
+					],
+					[
+						"Integer",
+						"Height in pixels (smallest height if the area can grow)"
+					]
+				]
+			},
+			{
+				"Title": "If text doesn't fit in %0: %1 (0 = stay inside, 1 = grow wider, 2 = grow taller)",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Integer",
+						"0 = stay inside, 1 = grow wider, 2 = grow taller"
+					]
+				]
+			},
+			{
+				"Title": "Attach %0 to %1, offset (%2, %3)",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Object",
+						"Object to follow"
+					],
+					[
+						"Integer",
+						"Offset X from the object, in pixels"
+					],
+					[
+						"Integer",
+						"Offset Y from the object, in pixels (negative = above)"
+					]
+				]
+			},
+			{
+				"Title": "Detach %0 from its object",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "Show text area %0",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "Hide text area %0",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "Set how text appears in %0 to %1 (1 = letter by letter, 0 = all at once)",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Integer",
+						"How text appears (1 = letter by letter, 0 = all at once)"
+					]
+				]
+			},
+			{
+				"Title": "Set typing speed of %0 to %1 frames per letter",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Float",
+						"Frames per letter (0.5 = two letters per frame)"
+					]
+				]
+			},
+			{
+				"Title": "End pages at sentences in %0: %1 (1 = on, 0 = off)",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Integer",
+						"End pages at sentences (1 = on, 0 = off)"
+					]
+				]
+			},
+			{
+				"Title": "Set page transition of %0 to %1 (0 = clear, 1 = scroll)",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Integer",
+						"Page transition (0 = clear, 1 = scroll)"
+					]
+				]
+			},
+			{
+				"Title": "Set waiting symbol of %0 to %1",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Text",
+						"Symbol shown while waiting for Continue (empty = none)"
+					]
+				]
+			},
+			{
+				"Title": "Set font of %0 to %1",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Text",
+						"Font in the object, or a .pixelfont file (empty = built-in)"
+					]
+				]
+			},
+			{
+				"Title": "Set ruby font of %0 to %1",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Text",
+						"Font for the small text above kanji (empty = no ruby text)"
+					]
+				]
+			},
+			{
+				"Title": "Set text size of %0 to %1",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Float",
+						"Text size (1 = normal, 2 = double, decimals such as 1.5 work)"
+					]
+				]
+			},
+			{
+				"Title": "Set text color of %0 to %1",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Color",
+						"Text color"
+					]
+				]
+			},
+			{
+				"Title": "Set alignment of %0 to %1 (0 = left, 1 = center, 2 = right)",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Integer",
+						"Alignment (0 = left, 1 = center, 2 = right)"
+					]
+				]
+			},
+			{
+				"Title": "Set vertical alignment of %0 to %1 (0 = top, 1 = middle, 2 = bottom)",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Integer",
+						"Vertical alignment (0 = top, 1 = middle, 2 = bottom)"
+					]
+				]
+			},
+			{
+				"Title": "Set line spacing of %0 to %1 px",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Integer",
+						"Extra pixels between lines (can be negative)"
+					]
+				]
+			},
+			{
+				"Title": "Set padding of %0 to %1 px",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Integer",
+						"Pixels between the edge and the text, on all sides"
+					]
+				]
+			},
+			{
+				"Title": "Set outline of %0 to %1 (1 = on, 0 = off), color %2",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Integer",
+						"Outline (1 = on, 0 = off)"
+					],
+					[
+						"Color",
+						"Outline color"
+					]
+				]
+			},
+			{
+				"Title": "Set shadow of %0 to color %1, offset (%2, %3)",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Color",
+						"Shadow color"
+					],
+					[
+						"Integer",
+						"Offset to the right (both offsets 0 = no shadow)"
+					],
+					[
+						"Integer",
+						"Offset down (both offsets 0 = no shadow)"
+					]
+				]
+			}
+		],
+		"Conditions": [
+			{
+				"Title": "%o : On typing started in %0",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = any text area)"
+					]
+				],
+				"Triggered": true
+			},
+			{
+				"Title": "%o : On %0 waiting for Continue",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = any text area)"
+					]
+				],
+				"Triggered": true
+			},
+			{
+				"Title": "%o : On dialog ended in %0",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = any text area)"
+					]
+				],
+				"Triggered": true
+			},
+			{
+				"Title": "%o : On [call] tag %1 reached in %0",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = any text area)"
+					],
+					[
+						"Text",
+						"Name in the tag, such as door in [call=door] (empty = any)"
+					]
+				],
+				"Triggered": true
+			},
+			{
+				"Title": "%o : On letter typed in %0",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = any text area)"
+					]
+				],
+				"Triggered": true
+			},
+			{
+				"Title": "%o : Text in %0 is being typed",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				],
+				"Triggered": false
+			},
+			{
+				"Title": "%o : Text in %0 is waiting for Continue",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				],
+				"Triggered": false
+			},
+			{
+				"Title": "%o : Text area %0 is visible",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				],
+				"Triggered": false
+			},
+			{
+				"Title": "%o : Text area %0 is on the last page",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				],
+				"Triggered": false
+			},
+			{
+				"Title": "%o : Mouse pointer is over text area %0",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				],
+				"Triggered": false
+			}
+		],
+		"Expressions": [
+			{
+				"Title": "VisibleLetters(",
+				"Returns": "Integer",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "LastLetter$(",
+				"Returns": "Text",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "LineCount(",
+				"Returns": "Integer",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "LineY(",
+				"Returns": "Integer",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					],
+					[
+						"Integer",
+						"Line on the current page (1 = first)"
+					]
+				]
+			},
+			{
+				"Title": "TextWidth(",
+				"Returns": "Integer",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "TextHeight(",
+				"Returns": "Integer",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "CallName$(",
+				"Returns": "Text"
+			},
+			{
+				"Title": "PlainText$(",
+				"Returns": "Text",
+				"Parameters": [
+					[
+						"Text",
+						"Text that may contain [ (for example a player name)"
+					]
+				]
+			},
+			{
+				"Title": "Page(",
+				"Returns": "Integer",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "PageCount(",
+				"Returns": "Integer",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "AreaX(",
+				"Returns": "Integer",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "AreaY(",
+				"Returns": "Integer",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "AreaWidth(",
+				"Returns": "Integer",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "AreaHeight(",
+				"Returns": "Integer",
+				"Parameters": [
+					[
+						"Text",
+						"Text area name (empty = the first one)"
+					]
+				]
+			},
+			{
+				"Title": "EventArea$(",
+				"Returns": "Text"
+			}
+		],
+		"Properties": [
+			{
+				"Title": "Text areas",
+				"Type": "Edit button",
+				"Info": "Opens the window where you add text areas and choose how their text looks",
+				"DefaultState": "Edit text areas"
+			}
+		]
+	}
+}

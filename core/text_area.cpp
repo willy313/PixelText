@@ -86,8 +86,16 @@ void TextArea::change(AreaSettings settings)
 
 void TextArea::moveTo(int x, int y)
 {
-	set.x = x;
-	set.y = y;
+	AreaSettings moved = set;
+	moved.x = x;
+	moved.y = y;
+	set = withValidNumbers(std::move(moved));
+}
+
+void TextArea::drawAgain()
+{
+	static unsigned last = 0;
+	lookNumber = ++last;
 }
 
 // ---- Text ----

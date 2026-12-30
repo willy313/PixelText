@@ -38,9 +38,8 @@ struct AreaSettings
 	int outlineColor = 0x000000;
 	int shadowColor = 0x000000;
 	int shadowX = 0, shadowY = 0;           // font pixels; 0, 0: no shadow
-
-	bool operator==(const AreaSettings&) const = default;
 };
+bool operator==(const AreaSettings& a, const AreaSettings& b);
 
 // Brings numbers that make no sense back into their range.
 AreaSettings withValidNumbers(AreaSettings settings);

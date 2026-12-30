@@ -24,6 +24,8 @@ public:
 	void update();                          // one frame of the game
 
 	std::vector<Event> takeEvents();
+
+	void warn(std::string message) { outbox.warnings.push_back(std::move(message)); }
 	std::vector<std::string> takeWarnings();   // each different one only once
 
 	const std::vector<std::unique_ptr<TextArea>>& all() const { return areas; }

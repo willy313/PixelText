@@ -1,0 +1,47 @@
+// Platform.hpp for the stand-in game of DarkEdif.hpp
+#include "../../extension/Common.hpp"
+
+using namespace pixeltext;
+
+namespace platform
+{
+
+Rect window(RunHeader* game) { return game->window; }
+Point mouse(RunHeader* game) { return game->mouse; }
+bool followsFrame(RunObject* object) { return object->followsFrame; }
+void coverWindow(RunObject* object, const Rect& window) { object->rectangle = window; }
+
+bool readFile(RunHeader* game, const std::string& path, std::string& contents)
+{
+	const auto found = game->files.find(path);
+	if (found == game->files.end())
+		return false;
+	contents = found->second;
+	return true;
+}
+
+Picture::Picture(RunHeader*, const Image& image) : surface(new DarkEdif::Surface{ image }) {}
+
+void Picture::draw(DarkEdif::Surface& target, int left, int top) const
+{
+	Image& picture = surface->image;
+	for (int y = 0; y < picture.height; ++y)
+		for (int x = 0; x < picture.width; ++x)
+		{
+			const std::uint32_t pixel = straightAlpha(picture.at(x, y));
+			if (pixel >> 24 && left + x >= 0 && top + y >= 0 && left + x < target.image.width && top + y < target.image.height)
+				target.image.blend(left + x, top + y, pixel & 0xFFFFFF, pixel >> 24);
+		}
+}
+
+void Screen::show(RunHeader* game, RunObject*, const std::function<void(DarkEdif::Surface& target)>& draw)
+{
+	draw(game->screen);
+}
+
+std::unique_ptr<DarkEdif::CollisionMask> emptyMask(int width, int height)
+{
+	return std::make_unique<DarkEdif::CollisionMask>(DarkEdif::CollisionMask{ width, height });
+}
+
+}
