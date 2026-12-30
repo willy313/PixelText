@@ -16,7 +16,7 @@ EDITDATA* mvReAllocEditData(mv*, EDITDATA* data, std::uint32_t newSize)
 	return moved;
 }
 
-// What the user does in the Text area window. True: they click OK
+// What the user does in the Text areas window. True: they click OK
 static std::function<bool(Project&)> userInWindow;
 bool pixeltext::showAreaWindow(void*, Project& project) { return userInWindow(project); }
 
@@ -34,7 +34,7 @@ struct SavedObject
 	EDITDATA* data = static_cast<EDITDATA*>(std::calloc(1, sizeof(EDITDATA)));
 };
 
-// A frame with a Pixel Text object at 20, 30. Its text area is 10 letters wide and 3 lines high.
+// A frame with a Pixel Text object. Its text area is 10 letters wide and 3 lines high.
 struct Game
 {
 	explicit Game(const std::function<void(AreaSettings&)>& setUp = {}) : Game(Stage::project(setUp)) {}
@@ -91,11 +91,11 @@ struct Game
 
 TEST("The dialog of the example in the spec works with Fusion's events")
 {
-	Game game([](AreaSettings& settings) { settings.name = "dialog"; settings.visibleAtStart = false; });
-	CHECK(!game.text.IsVisible("dialog"));
+	Game game([](AreaSettings& settings) { settings.name = "dialog"; settings.shownAtStart = false; });
+	CHECK(!game.text.IsShown("dialog"));
 	game.text.SetText("dialog", "Hi[call=wave]!");
 	game.text.ContinueText("dialog");                     // the same key in the same frame
-	CHECK(game.text.IsVisible("dialog") && game.text.IsTyping("dialog"));
+	CHECK(game.text.IsShown("dialog") && game.text.IsTyping("dialog"));
 
 	bool arrow = false;
 	game.eventSheet = [&](int condition)
@@ -112,9 +112,9 @@ TEST("The dialog of the example in the spec works with Fusion's events")
 	CHECK_EQUAL(game.events, "started:dialog letter:dialog letter:dialog call:dialogwave letter:dialog waiting:dialog");
 	CHECK(arrow && game.text.IsWaitingForContinue("dialog") && game.text.IsOnLastPage("dialog"));
 	game.text.ContinueText("dialog");
-	CHECK(game.text.IsVisible("dialog"));                 // the event comes in the next frame
+	CHECK(game.text.IsShown("dialog"));                 // the event comes in the next frame
 	game.frames(1);
-	CHECK(!game.text.IsVisible("dialog"));
+	CHECK(!game.text.IsShown("dialog"));
 	CHECK_EQUAL(std::string(game.text.EventArea()), "");  // no event is running any more
 	CHECK_EQUAL(game.problems(), "");
 }
@@ -137,7 +137,7 @@ TEST("Events are only true for their own text area and call name")
 
 TEST("Text raised by an event waits for the next frame")
 {
-	Game game([](AreaSettings& settings) { settings.letterByLetter = false; });
+	Game game([](AreaSettings& settings) { settings.typingSpeed = 0; });
 	int calls = 0;
 	game.eventSheet = [&](int)
 	{
@@ -149,31 +149,27 @@ TEST("Text raised by an event waits for the next frame")
 	CHECK_EQUAL(calls, 3);
 }
 
-TEST("Positions in events are on the screen, or in the frame when the object follows the frame")
+TEST("Positions are on the screen, or in the frame when the object follows the frame")
 {
-	Game game([](AreaSettings& settings) { settings.x = 5; settings.y = 6; settings.defaultText = "A"; settings.letterByLetter = false; });
-	game.header.window = { 100, 50, 420, 290 };
-	game.object.x = 120, game.object.y = 80;              // Fusion moved it with the window
-	CHECK_EQUAL(game.place(""), "25,36");
+	Game game([](AreaSettings& settings) { settings.x = 25; settings.y = 36; settings.text = "A"; settings.typingSpeed = 0; });
+	game.header.window = { 10, 20, 330, 260 };
+	game.frames(1);
+	CHECK_EQUAL(game.place("") + " " + game.drawnAt(), "25,36 25,36");
 	CHECK_EQUAL(game.text.LineY("", 1), 36);
+	game.object.x = 200;                                  // where the object is does not matter
+	game.text.SetPosition("", 40, 41);
 	game.frames(1);
-	CHECK_EQUAL(game.drawnAt(), "25,36");
-	game.text.SetAreaPosition("", 40, 41);
-	game.frames(1);
-	CHECK_EQUAL(game.place(""), "40,41");
-	CHECK_EQUAL(game.drawnAt(), "40,41");
+	CHECK_EQUAL(game.place("") + " " + game.drawnAt(), "40,41 40,41");
 
 	game.object.followsFrame = true;
-	CHECK_EQUAL(game.place(""), "140,91");
-	game.text.SetAreaPosition("", 110, 60);
 	game.frames(1);
-	CHECK_EQUAL(game.drawnAt(), "10,10");
+	CHECK_EQUAL(game.place("") + " " + game.drawnAt(), "40,41 30,21");
 	CHECK(game.object.rectangle == game.header.window);   // so Fusion always draws the object
 }
 
 TEST("A text area follows an object, and lets go when the object is destroyed")
 {
-	Game game([](AreaSettings& settings) { settings.defaultText = "A"; settings.letterByLetter = false; });
+	Game game([](AreaSettings& settings) { settings.text = "A"; settings.typingSpeed = 0; });
 	RunObject guard(game.header, 7, 200, 100);
 	game.text.Runtime.objects[7] = &guard;
 	game.text.AttachToObject("", &guard, 3, -10);
@@ -183,6 +179,12 @@ TEST("A text area follows an object, and lets go when the object is destroyed")
 	game.text.Display();
 	CHECK_EQUAL(game.drawnAt(), "153,90");
 	CHECK_EQUAL(game.place(""), "153,90");
+	game.header.window = { 100, 50, 420, 290 };
+	CHECK_EQUAL(game.place(""), "53,40");                 // on the screen
+	game.object.followsFrame = true;
+	CHECK_EQUAL(game.place(""), "153,90");
+	game.object.followsFrame = false;
+	game.header.window = { 0, 0, 320, 240 };
 
 	game.text.DetachFromObject("");
 	guard.x = 10;
@@ -190,27 +192,27 @@ TEST("A text area follows an object, and lets go when the object is destroyed")
 	CHECK_EQUAL(game.drawnAt(), "153,90");
 
 	game.text.AttachToObject("", &guard, 0, 0);
-	game.text.SetAreaPosition("", 50, 60);                // also lets go
+	game.text.SetPosition("", 50, 60);                // also lets go
 	guard.x = 80;
 	CHECK_EQUAL(game.place(""), "50,60");
 
 	game.text.AttachToObject("", &guard, 0, 0);
 	game.text.Runtime.objects.clear();
 	game.frames(1);
-	CHECK(!game.text.IsVisible(""));
+	CHECK(!game.text.IsShown(""));
 	CHECK_EQUAL(game.drawnAt(), "nowhere");
 }
 
-TEST("Text areas can be made, copied and destroyed by events")
+TEST("Text areas can be created, copied and deleted by events")
 {
-	Game game([](AreaSettings& settings) { settings.letterByLetter = false; settings.textColor = 0x112233; });
+	Game game([](AreaSettings& settings) { settings.typingSpeed = 0; settings.textColor = 0x112233; });
 	game.text.CreateTextArea("damage", "", 60, 70);
 	game.text.SetText("damage", "12");
 	game.frames(1);
 	CHECK_EQUAL(game.place("damage"), "60,70");
 	CHECK_EQUAL(game.drawnAt(), "60,70");
 	CHECK_EQUAL(game.header.screen.image.at(60, 70), 0xFF112233u);
-	game.text.DestroyTextArea("damage");
+	game.text.DeleteTextArea("damage");
 	game.frames(1);
 	CHECK_EQUAL(game.drawnAt(), "nowhere");
 	CHECK_EQUAL(game.text.AreaWidth("damage"), 0);
@@ -219,9 +221,8 @@ TEST("Text areas can be made, copied and destroyed by events")
 
 TEST("The mouse is over a text area when it is in its rectangle")
 {
-	Game game;
+	Game game([](AreaSettings& settings) { settings.x = 20; settings.y = 30; });
 	game.header.window = { 1000, 0, 1320, 240 };
-	game.object.x = 1020;
 	const auto isOverAt = [&](int x, int y) { game.header.mouse = { x, y }; return game.text.IsMouseOver(""); };
 	CHECK(isOverAt(1020, 30) && isOverAt(1119, 59));
 	CHECK(!isOverAt(1019, 30) && !isOverAt(1120, 59) && !isOverAt(1119, 60));
@@ -230,24 +231,43 @@ TEST("The mouse is over a text area when it is in its rectangle")
 	CHECK(!game.text.IsMouseOver("other"));
 }
 
+TEST("Only the objects that overlap the text area stay picked")
+{
+	Game game([](AreaSettings& settings) { settings.x = 20; settings.y = 30; });
+	game.header.window = { 1000, 0, 1320, 240 };          // the text area is at 1020, 30 in the frame
+	RunObject left(game.header, 7, 0, 0), touching(game.header, 8, 0, 0), inside(game.header, 9, 0, 0);
+	left.rectangle = { 1004, 30, 1020, 46 };
+	touching.rectangle = { 1005, 30, 1021, 46 };
+	inside.rectangle = { 1050, 40, 1066, 56 };
+	const std::vector<RunObject*> all{ &left, &touching, &inside }, overlapping{ &touching, &inside };
+	auto& picked = game.header.picked[3];
+	picked = all;
+	CHECK(game.text.ObjectOverlaps(3, "") && picked == overlapping);
+	picked = { &left };
+	CHECK(!game.text.ObjectOverlaps(3, "") && picked.size() == 1);   // for a negated condition
+	picked = all;
+	game.text.HideTextArea("");
+	CHECK(!game.text.ObjectOverlaps(3, "") && picked == all);
+}
+
 TEST("Every setting has an action")
 {
-	Game game;
+	Game game([](AreaSettings& settings) { settings.x = 20; settings.y = 30; });
 	game.text.SetText("", "one two");
-	game.text.SetAreaSize("", 40, 50);
+	game.text.SetSize("", 40, 50);
 	CHECK_EQUAL(game.text.LineCount(""), 2);
-	game.text.SetFit("", 1);
+	game.text.SetAutoSize("", 1);
 	CHECK_EQUAL(game.text.AreaWidth(""), 70);
 	game.text.SetPadding("", 3);
 	CHECK_EQUAL(game.text.AreaWidth(""), 76);
 	game.text.SetTextSize("", 1.5f);
 	CHECK_EQUAL(game.text.TextWidth(""), 105);
 	game.text.SetLineSpacing("", 4);
-	game.text.SetHowTextAppears("", 0);
+	game.text.SetTypingSpeed("", 0);
 	game.text.SetText("", "a\nb");
 	CHECK_EQUAL(game.text.TextHeight(""), 34);
 	CHECK_EQUAL(game.text.VisibleLetters(""), 2);
-	game.text.SetFit("", 99);                             // the nearest choice
+	game.text.SetAutoSize("", 99);                             // the nearest choice
 	CHECK_EQUAL(game.text.LineCount(""), 2);
 
 	game.text.SetTextColor("", 0x332211);                 // Fusion stores blue first
@@ -268,8 +288,9 @@ TEST("Pages, sentences, speed and the waiting symbol can be set by events")
 	Game game;
 	game.text.SetTypingSpeed("", 0.5f);
 	game.text.SetEndPagesAtSentences("", 0);
-	game.text.SetPageTransition("", 1);
+	game.text.SetPageScroll("", 4);
 	game.text.SetWaitingSymbol("", "v");
+	game.text.SetWaitingSymbolPosition("", 0, 100, 20);   // to the right of the text area, and below it
 	game.text.SetAlignment("", 2);
 	game.text.SetVerticalAlignment("", 2);
 	game.text.SetText("", "a b[page]c");
@@ -280,9 +301,12 @@ TEST("Pages, sentences, speed and the waiting symbol can be set by events")
 	game.frames(2);
 	CHECK_EQUAL(game.text.VisibleLetters(""), 3);
 	CHECK_EQUAL(game.text.Page("") * 10 + game.text.PageCount(""), 12);
+	CHECK(game.header.screen.image.at(100, 40) != 0);
 	game.text.ContinueText("");
-	game.frames(12);
-	CHECK_EQUAL(game.text.Page(""), 2);
+	game.frames(3);
+	CHECK_EQUAL(game.text.VisibleLetters(""), 0);         // still scrolling
+	game.frames(1);
+	CHECK_EQUAL(game.text.VisibleLetters(""), 1);
 }
 
 TEST("A font is found by its name, or read from a file once")
@@ -310,27 +334,26 @@ TEST("A font is found by its name, or read from a file once")
 	CHECK(nextFrame.problems().find("The font lost.pixelfont could not be loaded: the file was not found") != std::string::npos);
 }
 
-TEST("Tags in a text can be turned off")
+TEST("Tags in a text can be ignored")
 {
-	Game game([](AreaSettings& settings) { settings.letterByLetter = false; });
-	game.text.SetText("", game.text.PlainText("[b]"));
+	Game game([](AreaSettings& settings) { settings.typingSpeed = 0; });
+	game.text.SetText("", game.text.IgnoreTags("[b]"));
 	CHECK_EQUAL(game.text.VisibleLetters(""), 3);
 }
 
 TEST("A picture is made again only when the text area changes")
 {
-	Game game([](AreaSettings& settings) { settings.defaultText = "A"; settings.letterByLetter = false; });
-	game.frames(1);
-	const std::string before = game.drawnAt();
-	game.object.x = -5;                                   // partly outside the window
-	game.frames(1);
-	CHECK_EQUAL(before + " " + game.drawnAt(), "20,30 0,30");
-	game.object.x = 316;
-	game.frames(1);
-	CHECK_EQUAL(game.drawnAt(), "316,30");
-	game.object.x = 5000;
-	game.frames(1);
-	CHECK_EQUAL(game.drawnAt(), "nowhere");
+	Game game([](AreaSettings& settings) { settings.text = "A"; settings.typingSpeed = 0; });
+	const auto drawnWhenAt = [&](int x)
+	{
+		game.text.SetPosition("", x, 30);
+		game.frames(1);
+		return game.drawnAt();
+	};
+	CHECK_EQUAL(drawnWhenAt(20), "20,30");
+	CHECK_EQUAL(drawnWhenAt(-5), "0,30");                 // partly outside the window
+	CHECK_EQUAL(drawnWhenAt(316), "316,30");
+	CHECK_EQUAL(drawnWhenAt(5000), "nowhere");
 }
 
 TEST("The debugger lists the text areas and the last problem")
@@ -340,7 +363,7 @@ TEST("The debugger lists the text areas and the last problem")
 	game.text.CreateTextArea("other", "", 0, 0);
 	game.text.HideTextArea("nobody");
 	game.frames(1);
-	game.text.DestroyTextArea("other");
+	game.text.DeleteTextArea("other");
 	game.frames(15);
 	std::string lines;
 	for (const auto& line : game.text.FusionDebugger.lines)
@@ -349,7 +372,7 @@ TEST("The debugger lists the text areas and the last problem")
 		"Last problem: There is no text area \"nobody\"\n"
 		"Drawn: 15 of 16 frames, object at 20, 30, window at 0, 0 with 320 x 240 pixels\n"
 		"main: waiting for Continue, page 1 of 1, at 0, 0, font Blocks: Hello\n"
-		"other: destroyed\n");
+		"other: deleted\n");
 }
 
 TEST("Text areas and fonts are saved in the object, also when they change size")
@@ -369,7 +392,7 @@ TEST("Text areas and fonts are saved in the object, also when they change size")
 	CHECK_EQUAL(readObject(object.data, error).areas.front().name + ": " + error, "main: The settings of this Pixel Text object are damaged");
 }
 
-TEST("A new object has one empty text area")
+TEST("A new object has one text area")
 {
 	auto* const data = static_cast<EDITDATA*>(std::calloc(1, sizeof(EDITDATA)));
 	data->eHeader.extSize = sizeof(EDITDATA);
@@ -379,7 +402,7 @@ TEST("A new object has one empty text area")
 	std::free(data);
 }
 
-TEST("The Text area window changes the object only after OK")
+TEST("The Text areas window changes the object only after OK")
 {
 	SavedObject object(Stage::project([](AreaSettings& settings) { settings.name = "sign"; }));
 	mv editor;

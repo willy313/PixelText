@@ -53,7 +53,7 @@ TEST("Pages hold whole lines")
 	CHECK_EQUAL(laidOut("a[page]", 5, 2), "a");
 }
 
-TEST("[page] is a line break in a text area that can grow")
+TEST("[page] is a line break in a text area with auto size")
 {
 	const TaggedText text = parseTags("a[page]b[page]c");
 	LayoutOptions options;

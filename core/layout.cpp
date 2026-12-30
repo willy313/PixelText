@@ -212,7 +212,7 @@ private:
 					finishPage(found.end);
 					return;
 				}
-				warn("[page] works as a line break in a text area that can grow");
+				warn("[page] works as a line break in a text area with auto size");
 			}
 		}
 		finishPage(next);

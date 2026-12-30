@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstring>
 #include <fstream>
+#include <map>
 
 #ifndef FUSION_INTERNAL_ACCESS
 #error Define FUSION_INTERNAL_ACCESS for the whole project (ci/assemble.ps1 does)
@@ -51,6 +52,25 @@ void coverWindow(RunObjectMultiPlatPtr object, const Rect& window)
 	place->hoImgXSpot = hotSpot.x;
 	place->hoImgYSpot = hotSpot.y;
 	place->SetSize(window.width(), window.height());      // also tells Fusion that the rectangle has changed
+}
+
+bool pickOnly(Extension& extension, int objects, const std::function<bool(const Rect& object)>& wanted)
+{
+	const short list = static_cast<short>(objects);
+	std::map<short, std::vector<RunObjectMultiPlatPtr>> kept;    // by type: a qualifier stands for objects of several types
+	for (RunObjectMultiPlatPtr object : DarkEdif::ObjectIterator(extension.rhPtr, list, DarkEdif::Selection::Implicit))
+	{
+		auto* const place = object->get_rHo();
+		const int left = place->get_X() - place->get_ImgXSpot(), top = place->get_Y() - place->get_ImgYSpot();
+		if (wanted({ left, top, left + place->get_ImgWidth(), top + place->get_ImgHeight() }))
+			kept[place->get_Oi()].push_back(object);
+	}
+	if (kept.empty())
+		return false;
+	extension.Runtime.ObjectSelection.SelectNone(list);
+	for (auto& [type, picked] : kept)
+		extension.Runtime.ObjectSelection.SelectObjects(type, picked.data(), picked.size());
+	return true;
 }
 
 // ---- Files ----

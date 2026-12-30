@@ -1,4 +1,4 @@
-// Opens the Text area window without Fusion, to work on it: make window, then start build/area_window.exe in Windows or
+// Opens the Text areas window without Fusion, to work on it: make window, then start build/area_window.exe in Windows or
 // Wine. Font files that are given on the command line are added to the object first.
 #include "../core/settings.h"
 #include "../extension/AreaWindow.hpp"
@@ -23,5 +23,5 @@ int main(int count, char** arguments)
 	std::cout << (showAreaWindow(nullptr, project) ? "OK" : "Cancel") << "\n";
 	for (const AreaSettings& area : project.areas)
 		std::cout << area.name << " at " << area.x << ", " << area.y << ", " << area.width << " x " << area.height << ", font \"" << area.font << "\": "
-			<< area.defaultText << "\n";
+			<< area.text << "\n";
 }

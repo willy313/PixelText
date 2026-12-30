@@ -4,7 +4,15 @@
 
 using namespace pixeltext;
 
-// ---- Text: triggered by Extension::triggerEvents ----
+// ---- Text areas ----
+
+bool Extension::IsShown(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	return found && found->isVisible();
+}
+
+// ---- Typing and pages: triggered by Extension::triggerEvents ----
 
 bool Extension::isEventIn(const TCHAR* area) const
 {
@@ -13,8 +21,6 @@ bool Extension::isEventIn(const TCHAR* area) const
 }
 
 bool Extension::OnTypingStarted(const TCHAR* area) { return isEventIn(area); }
-bool Extension::OnWaitingForContinue(const TCHAR* area) { return isEventIn(area); }
-bool Extension::OnDialogEnded(const TCHAR* area) { return isEventIn(area); }
 bool Extension::OnLetterTyped(const TCHAR* area) { return isEventIn(area); }
 
 bool Extension::OnCallTagReached(const TCHAR* area, const TCHAR* call)
@@ -23,7 +29,10 @@ bool Extension::OnCallTagReached(const TCHAR* area, const TCHAR* call)
 	return isEventIn(area) && (name.empty() || sameName(name, currentEvent.call));
 }
 
-// ---- Text: true for as long as it lasts ----
+bool Extension::OnWaitingForContinue(const TCHAR* area) { return isEventIn(area); }
+bool Extension::OnDialogEnded(const TCHAR* area) { return isEventIn(area); }
+
+// ---- Typing and pages: true for as long as it lasts ----
 
 bool Extension::IsTyping(const TCHAR* area)
 {
@@ -37,25 +46,26 @@ bool Extension::IsWaitingForContinue(const TCHAR* area)
 	return found && found->isWaiting();
 }
 
-// ---- Text area ----
-
-bool Extension::IsVisible(const TCHAR* area)
-{
-	const TextArea* const found = find(area);
-	return found && found->isVisible();
-}
-
 bool Extension::IsOnLastPage(const TCHAR* area)
 {
 	const TextArea* const found = find(area);
 	return found && found->state().pageNumber() + 1 == static_cast<int>(found->state().layout().pages.size());
 }
 
+// ---- Position and size: never true for a hidden text area ----
+
 bool Extension::IsMouseOver(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	const Point mouse = platform::mouse(rhPtr);
+	return found && found->isVisible() && placeInFrame(*found).contains(mouse.x, mouse.y);
+}
+
+bool Extension::ObjectOverlaps(int objects, const TCHAR* area)
 {
 	const TextArea* const found = find(area);
 	if (!found || !found->isVisible())
 		return false;
-	const Point mouse = platform::mouse(rhPtr), place = placeInFrame(*found);
-	return found->area().contains(mouse.x - place.x, mouse.y - place.y);
+	const Rect place = placeInFrame(*found);
+	return platform::pickOnly(*this, objects, [&](const Rect& object) { return !common(object, place).empty(); });
 }

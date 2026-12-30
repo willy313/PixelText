@@ -1,4 +1,4 @@
-// The preview in the Text area window: one text area with its default text, drawn as in the game.
+// The preview in the Text areas window: one text area with its text, drawn as in the game.
 #pragma once
 #include "core/area_list.h"
 

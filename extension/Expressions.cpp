@@ -9,31 +9,11 @@ static const TCHAR* returned(Edif::Runtime& runtime, const std::string& text)
 	return runtime.CopyString(DarkEdif::UTF8ToTString(text).c_str());
 }
 
+// ---- Text areas ----
+
+const TCHAR* Extension::EventArea() { return returned(Runtime, currentEvent.area); }
+
 // ---- Text ----
-
-int Extension::VisibleLetters(const TCHAR* area)
-{
-	const TextArea* const found = find(area);
-	return found ? found->visibleLetters() : 0;
-}
-
-const TCHAR* Extension::LastLetter(const TCHAR* area)
-{
-	const TextArea* const found = find(area);
-	return returned(Runtime, found ? found->lastLetter() : std::string());
-}
-
-int Extension::LineCount(const TCHAR* area)
-{
-	const TextArea* const found = find(area);
-	return found ? found->state().page().lines.end - found->state().page().lines.begin : 0;
-}
-
-int Extension::LineY(const TCHAR* area, int line)
-{
-	const TextArea* const found = find(area);
-	return found ? placeInEvents(*found).y + found->lineTop(line - 1) : 0;
-}
 
 int Extension::TextWidth(const TCHAR* area)
 {
@@ -47,11 +27,33 @@ int Extension::TextHeight(const TCHAR* area)
 	return found ? found->state().page().height : 0;
 }
 
-const TCHAR* Extension::CallName() { return returned(Runtime, currentEvent.call); }
+int Extension::LineCount(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	return found ? found->state().page().lines.end - found->state().page().lines.begin : 0;
+}
 
-const TCHAR* Extension::PlainText(const TCHAR* text) { return returned(Runtime, withoutTags(DarkEdif::TStringToUTF8(text))); }
+int Extension::LineY(const TCHAR* area, int line)
+{
+	const TextArea* const found = find(area);
+	return found ? origin(*found).y - corner().y + found->lineTop(line - 1) : 0;
+}
 
-// ---- Text area ----
+const TCHAR* Extension::IgnoreTags(const TCHAR* text) { return returned(Runtime, withoutTags(DarkEdif::TStringToUTF8(text))); }
+
+// ---- Typing and pages ----
+
+int Extension::VisibleLetters(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	return found ? found->visibleLetters() : 0;
+}
+
+const TCHAR* Extension::LastLetter(const TCHAR* area)
+{
+	const TextArea* const found = find(area);
+	return returned(Runtime, found ? found->lastLetter() : std::string());
+}
 
 int Extension::Page(const TCHAR* area)
 {
@@ -65,16 +67,20 @@ int Extension::PageCount(const TCHAR* area)
 	return found ? static_cast<int>(found->state().layout().pages.size()) : 0;
 }
 
+const TCHAR* Extension::CallName() { return returned(Runtime, currentEvent.call); }
+
+// ---- Position and size ----
+
 int Extension::AreaX(const TCHAR* area)
 {
 	const TextArea* const found = find(area);
-	return found ? placeInEvents(*found).x + found->area().left : 0;
+	return found ? placeForUser(*found).left : 0;
 }
 
 int Extension::AreaY(const TCHAR* area)
 {
 	const TextArea* const found = find(area);
-	return found ? placeInEvents(*found).y + found->area().top : 0;
+	return found ? placeForUser(*found).top : 0;
 }
 
 int Extension::AreaWidth(const TCHAR* area)
@@ -88,5 +94,3 @@ int Extension::AreaHeight(const TCHAR* area)
 	const TextArea* const found = find(area);
 	return found ? found->area().height() : 0;
 }
-
-const TCHAR* Extension::EventArea() { return returned(Runtime, currentEvent.area); }

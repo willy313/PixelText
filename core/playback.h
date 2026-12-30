@@ -18,13 +18,11 @@ struct PlaybackEvent
 class Playback
 {
 public:
-	static constexpr int scrollFrames = 12;
-
 	// Typed text appears letter by letter in update(). Other text appears in showAtOnce().
 	void start(TaggedText text, Layout layout, bool typed);
 	void changeLayout(Layout layout);       // keeps the first letter of the page on the screen
 	void showAtOnce();                      // all letters up to the next [wait] or the end of the page
-	void continueText(Transition transition);
+	void continueText(int scrollFrames);    // how long the scroll to the next page takes; 0: it appears at once
 	void update(int typingSpeed);           // one frame; the speed is in hundredths of a frame per letter
 
 	bool paused = false;                    // holds the typing
@@ -38,7 +36,8 @@ public:
 	bool isTyping() const { return typed && state == State::Typing; }
 	bool isWaiting() const { return state == State::Waiting; }
 	bool hasEnded() const { return state == State::Ended; }
-	int scrollFramesLeft() const { return state == State::Scrolling ? scrollLeft : 0; }
+	bool isScrolling() const { return state == State::Scrolling; }
+	int leftToScroll(int height) const;     // how far the new page still is below its place, when pages are this high
 	int shownAfterScroll() const;           // the letters of the new page that are visible while it scrolls in
 
 	std::vector<PlaybackEvent> takeEvents();
@@ -70,7 +69,7 @@ private:
 	std::int64_t untilNextLetter = 0;       // hundredths of a frame
 	bool inTimedWait = false;               // untilNextLetter belongs to a [wait=30]
 	bool announceTyping = false;            // "On typing started" is still to be raised
-	int scrollLeft = 0;
+	int scrollFrames = 1, scrollLeft = 0;   // of the whole scroll, and until it ends
 	std::vector<PlaybackEvent> events;
 };
 

@@ -163,7 +163,7 @@ TEST("Tags that are skipped with Continue still raise their events")
 
 TEST("Text that appears all at once raises only [call] events, unless it needs Continue")
 {
-	Stage stage([](AreaSettings& s) { s.letterByLetter = false; });
+	Stage stage([](AreaSettings& s) { s.typingSpeed = 0; });
 	stage.area.setText("[call=1]Score[wait=30][call=2]");
 	CHECK_EQUAL(stage.shown(), "Score");
 	CHECK_EQUAL(stage.events(), "call:1 call:2");
@@ -208,7 +208,7 @@ TEST("Setting the same text again")
 
 TEST("A hidden text area stands still")
 {
-	Stage stage([](AreaSettings& s) { s.visibleAtStart = false; s.defaultText = "[call=x]ab"; });
+	Stage stage([](AreaSettings& s) { s.shownAtStart = false; s.text = "[call=x]ab"; });
 	stage.frames(3);
 	CHECK_EQUAL(stage.shown(), "");
 	stage.area.show();
@@ -225,7 +225,7 @@ TEST("A hidden text area stands still")
 
 TEST("Hidden text that appears all at once waits for its area to be shown")
 {
-	Stage stage([](AreaSettings& s) { s.visibleAtStart = false; s.letterByLetter = false; });
+	Stage stage([](AreaSettings& s) { s.shownAtStart = false; s.typingSpeed = 0; });
 	stage.area.setText("[call=x]ab");
 	stage.frames(2);
 	CHECK(!stage.area.isVisible());
@@ -260,14 +260,17 @@ TEST("A text area without text raises no events")
 	CHECK_EQUAL(stage.events(), "");
 }
 
-TEST("Pages scroll in over 12 frames, and Continue finishes that at once")
+TEST("Pages scroll in over as many frames as the user wants, and Continue finishes that at once")
 {
-	Stage stage([](AreaSettings& s) { s.transition = Transition::Scroll; });
+	Stage stage([](AreaSettings& s) { s.pageScroll = 5; });
 	stage.area.setText("a[page][call=x]b[page]c");
 	stage.frames(1);
 	stage.area.continueText();
 	stage.events();
-	stage.frames(11);
+	CHECK_EQUAL(stage.area.state().leftToScroll(30), 30);
+	stage.change([](AreaSettings& s) { s.pageScroll = 50; });       // for the next scroll
+	stage.frames(4);
+	CHECK_EQUAL(stage.area.state().leftToScroll(30), 6);
 	CHECK_EQUAL(stage.events(), "");
 	CHECK_EQUAL(stage.shown(), "");
 	stage.frames(1);
@@ -300,21 +303,35 @@ TEST("A changed size keeps the first visible letter on the screen")
 	CHECK_EQUAL(stage.events(), "started letter letter letter letter letter waiting");
 }
 
-TEST("How text appears is used from the next text on")
+TEST("Typing speed 0 shows the text all at once")
 {
 	Stage stage;
 	stage.area.setText("abc");
 	stage.frames(1);
-	stage.change([](AreaSettings& s) { s.letterByLetter = false; });
+	stage.change([](AreaSettings& s) { s.typingSpeed = 0; });
 	stage.frames(1);
-	CHECK_EQUAL(stage.shown(), "ab");
+	CHECK_EQUAL(stage.shown(), "abc");
+	CHECK_EQUAL(stage.events(), "started letter letter waiting");
 	stage.area.setText("def");
 	CHECK_EQUAL(stage.shown(), "def");
+	CHECK_EQUAL(stage.events(), "");
+	stage.change([](AreaSettings& s) { s.typingSpeed = 100; });     // text that is there already stays
+	stage.frames(1);
+	CHECK_EQUAL(stage.shown(), "def");
+}
+
+TEST("A new text area shows what tags can do")
+{
+	AreaList list{ Project{} };
+	const TextArea& area = *list.all().front();
+	CHECK(area.isVisible() && area.state().layout().pages.size() == 1);
+	CHECK_EQUAL(area.state().text().characters.size(), 44u);        // without the tags
+	CHECK(list.takeWarnings().empty());
 }
 
 TEST("Text areas are found, copied and removed by name")
 {
-	Stage stage([](AreaSettings& s) { s.name = "Dialog"; s.defaultText = "Hello"; s.padding = 3; s.visibleAtStart = false; });
+	Stage stage([](AreaSettings& s) { s.name = "Dialog"; s.text = "Hello"; s.padding = 3; s.shownAtStart = false; });
 	CHECK(stage.list.find("dialog") == &stage.area);
 	CHECK(stage.list.find("") == &stage.area);
 	CHECK(stage.list.find("menu") == nullptr);
@@ -329,7 +346,7 @@ TEST("Text areas are found, copied and removed by name")
 	stage.list.create("MENU", "menu", 0, 0);
 	CHECK_EQUAL(stage.list.all().size(), 2u);
 	CHECK(stage.warnings() != "");
-	stage.list.destroy("menu");
+	stage.list.remove("menu");
 	CHECK_EQUAL(stage.list.all().size(), 1u);
 }
 

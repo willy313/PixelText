@@ -7,6 +7,8 @@
 #include <memory>
 #include <string>
 
+class Extension;
+
 namespace platform
 {
 
@@ -19,6 +21,10 @@ bool followsFrame(RunObjectMultiPlatPtr object);    // Fusion's option "Follow t
 // Fusion only draws objects that have a size and touch the window. This stretches the object's rectangle over the whole
 // window, and leaves its position alone: that is the user's.
 void coverWindow(RunObjectMultiPlatPtr object, const pixeltext::Rect& window);
+
+// Goes through the objects that an event has picked so far, by the number that a condition gets for them. Only those for which
+// `wanted` is true stay picked. When there are none it returns false, and changes nothing.
+bool pickOnly(Extension& extension, int objects, const std::function<bool(const pixeltext::Rect& object)>& wanted);
 
 // ---- Files ----
 

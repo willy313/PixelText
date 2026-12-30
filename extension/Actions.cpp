@@ -1,4 +1,4 @@
-// The actions, in the order of the menu. An action on a text area that does not exist does nothing, and is reported in
+// The actions, in the order of the menu, first those that do more than change a setting. An action on a text area that does not exist does nothing, and is reported in
 // the debugger (AreaList::find).
 #include "Common.hpp"
 #include "core/unicode.h"
@@ -9,6 +9,27 @@ using namespace pixeltext;
 
 static std::string utf8(const TCHAR* text) { return DarkEdif::TStringToUTF8(text); }
 
+// ---- Text areas ----
+
+void Extension::CreateTextArea(const TCHAR* newArea, const TCHAR* areaToCopy, int x, int y)
+{
+	areas.create(utf8(newArea), utf8(areaToCopy), x, y);
+}
+
+void Extension::DeleteTextArea(const TCHAR* area) { areas.remove(utf8(area)); }
+
+void Extension::ShowTextArea(const TCHAR* area)
+{
+	if (TextArea* const found = find(area))
+		found->show();
+}
+
+void Extension::HideTextArea(const TCHAR* area)
+{
+	if (TextArea* const found = find(area))
+		found->hide();
+}
+
 // ---- Text ----
 
 void Extension::SetText(const TCHAR* area, const TCHAR* text)
@@ -16,6 +37,8 @@ void Extension::SetText(const TCHAR* area, const TCHAR* text)
 	if (TextArea* const found = find(area))
 		found->setText(utf8(text));
 }
+
+// ---- Typing and pages ----
 
 void Extension::ContinueText(const TCHAR* area)
 {
@@ -35,23 +58,14 @@ void Extension::ResumeTyping(const TCHAR* area)
 		found->setPaused(false);
 }
 
-// ---- Text area ----
+// ---- Position ----
 
-void Extension::CreateTextArea(const TCHAR* newArea, const TCHAR* areaToCopy, int x, int y)
-{
-	if (areas.create(utf8(newArea), utf8(areaToCopy), 0, 0))
-		SetAreaPosition(newArea, x, y);
-}
-
-void Extension::DestroyTextArea(const TCHAR* area) { areas.destroy(utf8(area)); }
-
-void Extension::SetAreaPosition(const TCHAR* area, int x, int y)
+void Extension::SetPosition(const TCHAR* area, int x, int y)
 {
 	if (TextArea* const found = find(area))
 	{
 		found->followed = 0;
-		const Point place = placeInEvents(*found);
-		found->moveTo(x - place.x, y - place.y);
+		found->moveTo(x, y);
 	}
 }
 
@@ -65,22 +79,15 @@ void Extension::AttachToObject(const TCHAR* area, RunObject* object, int offsetX
 	found->moveTo(offsetX, offsetY);
 }
 
+// It stays where it is
 void Extension::DetachFromObject(const TCHAR* area)
 {
-	if (TextArea* const found = find(area))
-		detach(*found);
-}
-
-void Extension::ShowTextArea(const TCHAR* area)
-{
-	if (TextArea* const found = find(area))
-		found->show();
-}
-
-void Extension::HideTextArea(const TCHAR* area)
-{
-	if (TextArea* const found = find(area))
-		found->hide();
+	TextArea* const found = find(area);
+	if (!found)
+		return;
+	const Point from = origin(*found);
+	found->followed = 0;
+	found->moveTo(found->settings().x + from.x - corner().x, found->settings().y + from.y - corner().y);
 }
 
 // ---- Settings ----
@@ -106,34 +113,39 @@ static int hundredths(float number)
 // Fusion stores a color as 0xBBGGRR
 static int fromFusionColor(int color) { return (color & 0xFF) << 16 | (color & 0xFF00) | (color >> 16 & 0xFF); }
 
-void Extension::SetAreaSize(const TCHAR* area, int width, int height)
-{
-	change(area, [&](AreaSettings& settings) { settings.width = width; settings.height = height; });
-}
-void Extension::SetFit(const TCHAR* area, int fit)
-{
-	change(area, [&](AreaSettings& settings) { settings.fit = static_cast<Fit>(fit); });
-}
-
-void Extension::SetHowTextAppears(const TCHAR* area, int letterByLetter)
-{
-	change(area, [&](AreaSettings& settings) { settings.letterByLetter = letterByLetter != 0; });
-}
 void Extension::SetTypingSpeed(const TCHAR* area, float framesPerLetter)
 {
 	change(area, [&](AreaSettings& settings) { settings.typingSpeed = hundredths(framesPerLetter); });
+}
+void Extension::SetPageScroll(const TCHAR* area, int frames)
+{
+	change(area, [&](AreaSettings& settings) { settings.pageScroll = frames; });
+}
+void Extension::SetWaitingSymbol(const TCHAR* area, const TCHAR* symbol)
+{
+	change(area, [&](AreaSettings& settings) { settings.waitingSymbol = utf8(symbol); });
+}
+void Extension::SetWaitingSymbolPosition(const TCHAR* area, int position, int offsetX, int offsetY)
+{
+	change(area, [&](AreaSettings& settings)
+	{
+		settings.symbolPosition = static_cast<SymbolPosition>(position);
+		settings.symbolX = offsetX;
+		settings.symbolY = offsetY;
+	});
 }
 void Extension::SetEndPagesAtSentences(const TCHAR* area, int on)
 {
 	change(area, [&](AreaSettings& settings) { settings.endPagesAtSentences = on != 0; });
 }
-void Extension::SetPageTransition(const TCHAR* area, int transition)
+
+void Extension::SetSize(const TCHAR* area, int width, int height)
 {
-	change(area, [&](AreaSettings& settings) { settings.transition = static_cast<Transition>(transition); });
+	change(area, [&](AreaSettings& settings) { settings.width = width; settings.height = height; });
 }
-void Extension::SetWaitingSymbol(const TCHAR* area, const TCHAR* symbol)
+void Extension::SetAutoSize(const TCHAR* area, int autoSize)
 {
-	change(area, [&](AreaSettings& settings) { settings.waitingSymbol = utf8(symbol); });
+	change(area, [&](AreaSettings& settings) { settings.autoSize = static_cast<AutoSize>(autoSize); });
 }
 
 void Extension::SetFont(const TCHAR* area, const TCHAR* font)

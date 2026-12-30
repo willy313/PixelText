@@ -12,7 +12,7 @@ namespace
 
 bool needsNewLayout(const AreaSettings& a, const AreaSettings& b)
 {
-	return a.width != b.width || a.height != b.height || a.fit != b.fit || a.textSize != b.textSize || a.font != b.font
+	return a.width != b.width || a.height != b.height || a.autoSize != b.autoSize || a.textSize != b.textSize || a.font != b.font
 		|| a.rubyFont != b.rubyFont || a.padding != b.padding || a.lineSpacing != b.lineSpacing
 		|| a.endPagesAtSentences != b.endPagesAtSentences;
 }
@@ -25,10 +25,10 @@ bool hasMovingLetters(const TaggedText& text) { return std::any_of(text.styles.b
 }
 
 TextArea::TextArea(AreaSettings settings, const FontList& allFonts, Outbox& box)
-	: set(withValidNumbers(std::move(settings))), fonts(allFonts), outbox(box), visible(set.visibleAtStart)
+	: set(withValidNumbers(std::move(settings))), fonts(allFonts), outbox(box), visible(set.shownAtStart)
 {
 	useFonts();
-	setText(set.defaultText);
+	setText(set.text);
 }
 
 // ---- Settings ----
@@ -107,9 +107,9 @@ Layout TextArea::layOutText(const TaggedText& text, bool typed) const
 	options.rubyFont = rubyFont.get();
 	options.size = set.textSize;
 	options.lineSpacing = set.lineSpacing;
-	if (set.fit != Fit::GrowWider)
+	if (set.autoSize != AutoSize::Width)
 		options.width = std::max(1, set.width - 2 * set.padding);
-	if (set.fit == Fit::StayInside)
+	if (set.autoSize == AutoSize::Off)
 		options.height = std::max(1, set.height - 2 * set.padding);
 	options.endPagesAtSentences = set.endPagesAtSentences && typed;
 	return layOut(text, options);
@@ -117,7 +117,7 @@ Layout TextArea::layOutText(const TaggedText& text, bool typed) const
 
 void TextArea::setText(std::string_view text)
 {
-	const bool typed = set.letterByLetter && set.typingSpeed > 0 && !text.empty();
+	const bool typed = set.typingSpeed > 0 && !text.empty();
 	const bool startsAgain = playback.hasEnded() || (typed && !visible);
 	const bool isFirstText = lookNumber == 0;
 	if (text == written && !startsAgain && !isFirstText)
@@ -147,7 +147,7 @@ void TextArea::continueText()
 {
 	if (!visible || textIsNew)
 		return;
-	playback.continueText(set.transition);
+	playback.continueText(set.pageScroll);
 	sendEvents();
 	drawAgain();
 }
@@ -167,7 +167,7 @@ void TextArea::update()
 		return;
 	++frame;
 	const int shownBefore = playback.shown();
-	const bool waitedBefore = playback.isWaiting(), scrolledBefore = playback.scrollFramesLeft() > 0;
+	const bool waitedBefore = playback.isWaiting(), scrolledBefore = playback.isScrolling();
 	playback.update(set.typingSpeed);
 	sendEvents();
 	const bool lettersMove = hasMovingLetters(playback.text()) || (playback.isWaiting() && hasMovingLetters(symbol));
@@ -206,8 +206,9 @@ std::string TextArea::lastLetter() const
 Rect TextArea::area() const
 {
 	const Page& page = playback.page();
-	const int width = set.fit == Fit::StayInside ? set.width : std::max(set.width, page.width + 2 * set.padding);
-	const int height = set.fit == Fit::StayInside ? set.height : std::max(set.height, page.height + 2 * set.padding);
+	const bool grows = set.autoSize != AutoSize::Off;
+	const int width = grows ? std::max(set.width, page.width + 2 * set.padding) : set.width;
+	const int height = grows ? std::max(set.height, page.height + 2 * set.padding) : set.height;
 	const int left = set.x - spaceBefore(set.horizontal, width - set.width);
 	const int top = set.y - spaceBefore(set.vertical, height - set.height);
 	return { left, top, left + width, top + height };
@@ -232,19 +233,40 @@ int TextArea::lineTop(int line) const
 	return lineArea(playback.layout().lines[lines.begin + std::clamp(line, 0, lines.end - lines.begin - 1)]).top;
 }
 
-// The waiting symbol stands in the bottom right corner, or directly after the last line when the line reaches that far
-Point TextArea::symbolPlace() const
+// The last line of the page with visible letters, up to the last one of them
+Rect TextArea::lastShownLine() const
 {
-	const Page& own = symbolLayout.pages.front();
-	const Rect space = inside();
-	Point place{ space.right - own.width, space.bottom - own.height };
+	const Layout& layout = playback.layout();
 	const Range& lines = playback.page().lines;
 	if (lines.begin == lines.end)
-		return place;
-	const Rect last = lineArea(playback.layout().lines[lines.end - 1]);
-	if (last.right > place.x && last.bottom > place.y)
-		place = { last.right, last.bottom - own.height };
-	return place;
+		return lineArea(Line{});
+	int last = lines.end - 1;
+	while (last > lines.begin && layout.lines[last].characters.begin >= playback.shown())
+		--last;
+	const Line& line = layout.lines[last];
+	Rect result = lineArea(line);
+	for (int i = line.letters.begin; i < line.letters.end; ++i)
+		if (layout.letters[i].character >= playback.shown())
+		{
+			result.right = result.left + layout.letters[i].x;
+			break;
+		}
+	return result;
+}
+
+// Where the waiting symbol stands. When the text is in its way there, it stands after the text.
+Rect TextArea::symbolArea() const
+{
+	const int width = symbolLayout.pages.front().width, height = symbolLayout.pages.front().height;
+	const auto at = [&](int x, int y) { return Rect{ x, y, x + width, y + height }; };
+	const Rect space = inside(), text = lastShownLine(), afterText = at(text.right, text.bottom - height);
+	if (set.symbolPosition == SymbolPosition::AfterText)
+		return moved(afterText, set.symbolX, set.symbolY);
+
+	const Align align = set.symbolPosition == SymbolPosition::BottomLeft ? Align::Start
+		: set.symbolPosition == SymbolPosition::BottomCenter ? Align::Middle : Align::End;
+	const Rect atBottom = at(space.left + spaceBefore(align, space.width() - width) + set.symbolX, space.bottom - height + set.symbolY);
+	return common(atBottom, text).empty() ? atBottom : afterText;
 }
 
 Rect TextArea::drawnArea() const
@@ -254,11 +276,7 @@ Rect TextArea::drawnArea() const
 	for (int i = lines.begin; i < lines.end; ++i)
 		result = around(result, lineArea(playback.layout().lines[i]));
 	if (isWaiting())
-	{
-		const Point place = symbolPlace();
-		const Page& own = symbolLayout.pages.front();
-		result = around(result, { place.x, place.y, place.x + own.width, place.y + own.height });
-	}
+		result = around(result, symbolArea());
 	int largest = set.textSize, moved = 0;
 	for (const TaggedText* text : { &playback.text(), &symbol })
 		for (const Style& style : text->styles)
@@ -278,8 +296,8 @@ void TextArea::draw(Image& image, int left, int top)
 
 	const Layout& layout = playback.layout();
 	const Rect box = moved(area(), -left, -top);
-	const bool cutOff = set.fit == Fit::StayInside && playback.page().height > inside().height();
-	if (cutOff || playback.scrollFramesLeft() > 0)
+	const bool cutOff = set.autoSize == AutoSize::Off && playback.page().height > inside().height();
+	if (cutOff || playback.isScrolling())
 	{
 		painter.clip.top = std::max(painter.clip.top, box.top);
 		painter.clip.bottom = std::min(painter.clip.bottom, box.bottom);
@@ -296,9 +314,9 @@ void TextArea::draw(Image& image, int left, int top)
 			painter.add(playback.text(), layout, line, space.left + spaceBefore(set.horizontal, space.width() - line.width), pageTop, shown);
 		}
 	};
-	if (const int framesLeft = playback.scrollFramesLeft(); framesLeft > 0)
+	if (playback.isScrolling())
 	{
-		const int below = box.height() * framesLeft / Playback::scrollFrames;
+		const int below = playback.leftToScroll(box.height());
 		drawPage(playback.pageNumber() - 1, layout.pages[playback.pageNumber() - 1].characters.end, below - box.height());
 		drawPage(playback.pageNumber(), playback.shownAfterScroll(), below);
 	}
@@ -308,10 +326,10 @@ void TextArea::draw(Image& image, int left, int top)
 
 	if (isWaiting() && !symbol.characters.empty())
 	{
-		const Point place = symbolPlace();
+		const Rect place = symbolArea();
 		painter.clip = { 0, 0, image.width, image.height };
 		for (const Line& line : symbolLayout.lines)
-			painter.add(symbol, symbolLayout, line, place.x - left, place.y - top, line.characters.end);
+			painter.add(symbol, symbolLayout, line, place.left - left, place.top - top, line.characters.end);
 		painter.paint();
 	}
 }

@@ -1,11 +1,13 @@
-// What the Text area window does, without its controls: the settings, the list of text areas, and the preview.
+// What the Text areas window does, without its controls: the settings, the list of text areas, and the preview.
 #include "../../extension/AreaFields.hpp"
 #include "../../extension/Preview.hpp"
 #include "../helpers.h"
 
+static const FieldGroup* const allGroups[] = { &textAreasGroup, &textGroup, &typingAndPagesGroup, &positionAndSizeGroup, &styleGroup };
+
 static const Field& fieldNamed(std::string_view label)
 {
-	for (const FieldGroup* group : { &placeAndSize, &typingAndPages, &defaultText, &style })
+	for (const FieldGroup* group : allGroups)
 		for (const Field& field : group->fields)
 			if (field.label == label)
 				return field;
@@ -16,7 +18,7 @@ TEST("Every setting is in the window, and can be read and changed there")
 {
 	AreaSettings changed;
 	int number = 1;
-	for (const FieldGroup* group : { &placeAndSize, &typingAndPages, &defaultText, &style })
+	for (const FieldGroup* group : allGroups)
 		for (const Field& field : group->fields)
 		{
 			CHECK(*field.help);
@@ -26,14 +28,14 @@ TEST("Every setting is in the window, and can be read and changed there")
 			CHECK(!(changed == before));
 			++number;
 		}
-	CHECK_EQUAL(number - 1, 26);                          // the members of AreaSettings
+	CHECK_EQUAL(number - 1, 28);                          // the members of AreaSettings
 }
 
 TEST("Numbers can be typed with a decimal point or comma")
 {
 	AreaSettings settings;
 	const Field& speed = fieldNamed("Typing speed");
-	const Field& x = fieldNamed("X, Y");
+	const Field& x = fieldNamed("Position X/Y");
 	const auto typed = [&](const Field& field, const char* text) { return field.setText(settings, text) ? field.text(settings) : "no"; };
 	CHECK_EQUAL(typed(speed, "0.5"), "0.5");
 	CHECK_EQUAL(typed(speed, " 1,25 "), "1.25");
@@ -50,13 +52,30 @@ TEST("Settings without an effect are grayed out")
 {
 	AreaSettings settings;
 	const auto isOn = [&](const char* label) { return fieldNamed(label).hasEffect(settings); };
-	CHECK(isOn("Typing speed") && isOn("End pages at sentences") && isOn("Page transition") && !isOn("Shadow color"));
-	settings.fit = Fit::GrowWider;
+	const Field& symbolPosition = typingAndPagesGroup.fields[3];
+	CHECK(isOn("End pages at sentences") && isOn("Page scroll") && !isOn("Shadow color") && !symbolPosition.hasEffect(settings));
+	settings.autoSize = AutoSize::Width;
 	settings.shadowY = -1;
-	CHECK(isOn("Typing speed") && !isOn("End pages at sentences") && !isOn("Page transition") && isOn("Shadow color"));
-	settings.fit = Fit::StayInside;
-	settings.letterByLetter = false;
-	CHECK(!isOn("Typing speed") && !isOn("End pages at sentences") && isOn("Page transition"));
+	settings.waitingSymbol = "v";
+	CHECK(!isOn("End pages at sentences") && !isOn("Page scroll") && isOn("Shadow color") && symbolPosition.hasEffect(settings));
+	settings.autoSize = AutoSize::Off;
+	settings.typingSpeed = 0;
+	CHECK(!isOn("End pages at sentences") && isOn("Page scroll"));
+}
+
+TEST("Every tag in the Insert tag menu is one that the text understands")
+{
+	for (const Tag& tag : tagMenu)
+		CHECK(parseTags(std::string(tag.start) + "a" + tag.end).warnings.empty());
+}
+
+TEST("New text areas stand below the last one")
+{
+	std::vector<AreaSettings> areas(1);
+	areas[0].x = 7, areas[0].y = 5, areas[0].height = 20;
+	areas.push_back(newArea(areas));
+	CHECK_EQUAL(areas[1].name + " " + std::to_string(areas[1].x) + " " + std::to_string(areas[1].y), "main2 7 25");
+	CHECK(!areas[1].text.empty());
 }
 
 TEST("Copies get the next free name and stand below the original")
@@ -103,7 +122,7 @@ static std::string whitePixels(const Image& image)
 TEST("The preview enlarges, shrinks and moves the text area")
 {
 	// 100 by 30 pixels, with letters of 18 pixels and a gap of 2
-	Project project = Stage::project([](AreaSettings& settings) { settings.x = 500; settings.textSize = 200; settings.defaultText = "AAA"; });
+	Project project = Stage::project([](AreaSettings& settings) { settings.x = 500; settings.textSize = 200; settings.text = "AAA"; });
 	Preview preview;
 	preview.show(project.areas[0], project.fonts);
 	CHECK_EQUAL(whitePixels(preview.draw(320, 100)), "10,5: 54");      // fits three times
@@ -115,9 +134,9 @@ TEST("The preview enlarges, shrinks and moves the text area")
 	CHECK_EQUAL(whitePixels(preview.draw(200, 200)), "8,40: 72");
 }
 
-TEST("The preview plays the text until it ends, and shows a sample when there is no text")
+TEST("The preview plays the text until it ends, and is empty when there is no text")
 {
-	Project project = Stage::project([](AreaSettings& settings) { settings.defaultText = "A[page][size=2]B"; settings.letterByLetter = false; });
+	Project project = Stage::project([](AreaSettings& settings) { settings.text = "A[page][size=2]B"; settings.typingSpeed = 0; });
 	Preview preview;
 	preview.show(project.areas[0], project.fonts);
 	CHECK(!preview.isPlaying());
@@ -134,7 +153,7 @@ TEST("The preview plays the text until it ends, and shows a sample when there is
 	CHECK(!preview.isPlaying());
 	CHECK_EQUAL(whitePixels(preview.draw(100, 30)), "0,0: 9");
 
-	project.areas[0].defaultText.clear();
+	project.areas[0].text.clear();
 	preview.show(project.areas[0], project.fonts);
-	CHECK(whitePixels(preview.draw(100, 30)) != "none");
+	CHECK_EQUAL(whitePixels(preview.draw(100, 30)), "none");
 }

@@ -52,7 +52,7 @@ void Extension::updateDebugger()
 	FusionDebugger.UpdateItemInDebugger("drawn", DarkEdif::UTF8ToTString(drawing));
 	for (const std::string& id : listedInDebugger)
 		if (id.compare(0, 5, "area ") == 0)
-			FusionDebugger.UpdateItemInDebugger(id.c_str(), _T("destroyed"));
+			FusionDebugger.UpdateItemInDebugger(id.c_str(), _T("deleted"));
 	for (const auto& area : areas.all())
 	{
 		const std::string id = "area " + lowerCase(area->settings().name);

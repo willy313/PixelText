@@ -9,23 +9,24 @@
 
 ## Your first text
 
-1. Insert a **Pixel Text** object in a frame and double-click it. The Text area window opens.
-2. Type something under **Default text**. The preview shows it.
-3. Click **OK** and run the frame. The text is typed on the screen, without any events.
+1. Insert a **Pixel Text** object in a frame and run the frame. The text of the new object is typed in the top left corner,
+   without any events.
+2. Double-click the object. The Text areas window opens.
+3. Change the text under **Text**, and its place under **Position X/Y**. The preview shows the text.
+4. Click **OK** and run the frame again.
 
 An object can hold as many **text areas** as you like: a dialog, a menu, the name of a place. Each has its own name, size and
 look. Events use the name.
 
-In the frame editor the object is only an icon. It is not shown in the game, and it does not limit where text can appear.
-Its place matters for one thing: **X** and **Y** in the Text area window are measured from the icon's top left corner. Put the
-icon in the top left corner of the frame, and they are simply positions on the screen, as they are in events.
+In the frame editor the object is only an icon. It is not shown in the game, and it does not matter where you put it: **Position
+X/Y** are frame coordinates, in the window as in events.
 
 ## Your own font
 
 1. Open the font tool: the file `index.html` in the folder `Font tool` of the download. It opens in your browser. Your font
    is not uploaded anywhere.
 2. Drag a `.ttf` or `.otf` pixel font onto the page and click **Export**. You get a `.pixelfont` file.
-3. In the Text area window, click **Add...** under *Fonts in this object*, and choose the file.
+3. In the Text areas window, click **Add...** under *Fonts in this object*, and choose the file.
 4. Choose the font under **Font**.
 
 The font is now part of the object. Players need no font files. Objects do not share fonts, so put text areas with the same
@@ -39,6 +40,8 @@ Korean letters. It is not part of this download. Its page names the license Crea
 Works in your game, and asks larger productions to get in touch first. Read the page before you use the font: terms can change.
 
 ## Tags
+
+The button **Insert tag** in the Text areas window puts a tag into the text, around the words that you selected.
 
 | Tag | What it does |
 | --- | --- |
@@ -57,15 +60,15 @@ Works in your game, and asks larger productions to get in touch first. Read the 
 
 A tag with a mistake is shown as you wrote it, so you see it at once.
 
-Use the expression `PlainText$(...)` for text that comes from players, so that a `[` in their name does no harm.
+Use the expression `IgnoreTags$(...)` for text that comes from players: tags in it do nothing, and are shown as typed.
 
 ## A dialog with events
 
-Make a text area `dialog` with **Visible at start** off. Three more, `menu1` to `menu3`, have the default texts "New game",
-"Options" and "Quit".
+Make a text area `dialog` with **Show at start** off. Three more, `menu1` to `menu3`, have the texts "New game", "Options" and
+"Quit".
 
 ```text
-* Player overlaps Guard  +  Upon pressing "Z"  +  X Text area "dialog" is visible
+* Player overlaps Guard  +  Upon pressing "Z"  +  X Text area "dialog" is shown
      Pixel Text : Set text : "dialog", "Hello [wave=4,25]there[/wave]!"
 
 * Upon pressing "Z"
@@ -85,25 +88,28 @@ Make a text area `dialog` with **Visible at start** off. Three more, `menu1` to 
 - **Continue** does the right thing by itself: it finishes the typing, then goes to the next page, and at the end raises
   *On dialog ended*. In the frame in which a dialog opens it does nothing, so one key can do both.
 - **Set text** may stand in an *Always* event. The same text does not start again.
-- To tell players that they can go on, type a sign such as ▼ under **Waiting symbol**. Or show an object of your own with
-  *On waiting for Continue*, and hide it with *On typing started*.
+- To tell players that they can go on, type a sign such as ▼ under **Waiting symbol**. The **offset X/Y** beside it moves the
+  sign, for example onto the edge of your own dialog box. Or show an object of your own with *On waiting for Continue*, and
+  hide it with *On typing started*.
+- **Typing speed** 0 shows a text all at once. **Page scroll** is the number of frames in which the text moves up to the next
+  page.
 - For typing sounds, use *On letter typed*.
-- For a menu with the mouse, use *Mouse pointer is over text area*.
+- For a menu with the mouse, use *Mouse pointer is over text area*. For any other object there is *Object overlaps text area*.
 
 An empty name means the first text area. In the *On ...* conditions it means any, and `EventArea$()` tells which one.
 
-## If text doesn't fit
+## Auto size
 
-| Choice | What happens | Good for |
+| Auto size | What happens to text that doesn't fit | Good for |
 | --- | --- | --- |
-| Stay inside | The text goes on on a new page | Dialog |
-| Grow wider | One line, as wide as needed | Menus, names, scores, damage numbers |
-| Grow taller | As many lines as needed | Speech bubbles, descriptions |
+| Off (use pages) | It goes on on a new page | Dialog |
+| Width | One line, and the text area gets as wide as needed | Menus, names, scores, damage numbers |
+| Height | The text area gets as tall as needed | Speech bubbles, descriptions |
 
-The two that grow have no limit, so a long text can leave the screen. Choose **Stay inside** for texts whose length you do
-not know. **Alignment** decides which way they grow: text on the right grows to the left.
+With auto size there is no limit, so a long text can leave the screen. Choose **Off** for texts whose length you do not know.
+**Alignment** decides which way a text area grows: text on the right grows to the left. It never gets smaller than its size.
 
-`AreaX`, `AreaY`, `AreaWidth` and `AreaHeight` give the place on the screen, to put a speech bubble behind the text.
+`AreaX`, `AreaY`, `AreaWidth` and `AreaHeight` give the place and size as shown, to put a speech bubble behind the text.
 
 ## Sharp pixels
 
@@ -114,9 +120,10 @@ not know. **Alignment** decides which way they grow: text on the right grows to 
 
 ## Good to know
 
-- **Position.** Text areas stay on the screen when the level scrolls. With Fusion's own option *Follow the frame*, in the
-  object's Runtime Options, all of them move with the level instead. Use two objects to have both.
-- **Speech bubbles.** *Attach to object* lets a text area follow another object.
+- **Position.** Text areas keep their place on the screen when the level scrolls. With Fusion's own option *Follow the frame*,
+  in the object's Runtime Options, all of them scroll with the level instead. Use two objects to have both.
+- **Speech bubbles.** *Attach to object* lets a text area follow another object. Moving the Pixel Text object itself does not
+  move its text areas.
 - **Copies.** *Create text area* makes a new one with the look of another one, for example for damage numbers.
 - **In front or behind.** Later text areas in the list are drawn on top. Other objects can only be in front of or behind the
   whole Pixel Text object, so use two objects for that.

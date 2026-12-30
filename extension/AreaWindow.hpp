@@ -1,4 +1,4 @@
-// The Text area window (docs/spec.md, 4.3), where the user sets up the text areas.
+// The Text areas window (docs/spec.md, 4.3), where the user sets up the text areas.
 #pragma once
 
 namespace pixeltext

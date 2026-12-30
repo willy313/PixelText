@@ -1,5 +1,6 @@
 // Platform.hpp for the stand-in game of DarkEdif.hpp
 #include "../../extension/Common.hpp"
+#include <iterator>
 
 using namespace pixeltext;
 
@@ -10,6 +11,16 @@ Rect window(RunHeader* game) { return game->window; }
 Point mouse(RunHeader* game) { return game->mouse; }
 bool followsFrame(RunObject* object) { return object->followsFrame; }
 void coverWindow(RunObject* object, const Rect& window) { object->rectangle = window; }
+
+bool pickOnly(Extension& extension, int objects, const std::function<bool(const Rect& object)>& wanted)
+{
+	std::vector<RunObject*>& picked = extension.rhPtr->picked[objects];
+	std::vector<RunObject*> kept;
+	std::copy_if(picked.begin(), picked.end(), std::back_inserter(kept), [&](const RunObject* object) { return wanted(object->rectangle); });
+	if (!kept.empty())
+		picked = kept;
+	return !kept.empty();
+}
 
 bool readFile(RunHeader* game, const std::string& path, std::string& contents)
 {

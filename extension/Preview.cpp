@@ -33,9 +33,7 @@ void Preview::show(const AreaSettings& settings, const FontList& fonts)
 {
 	AreaSettings area = settings;
 	area.x = area.y = 0;
-	area.visibleAtStart = true;
-	if (area.defaultText.empty())
-		area.defaultText = "Only a sample: not shown in the game. Type your own default text.";
+	area.shownAtStart = true;
 	if (area.name != project.areas.front().name)
 		dragged = {};
 	project = { { area }, fonts };

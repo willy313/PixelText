@@ -64,6 +64,7 @@ struct Stage
 		AreaSettings& settings = result.areas.front();
 		settings.width = 100;
 		settings.height = 30;
+		settings.text.clear();
 		settings.typingSpeed = 100;
 		settings.outline = false;
 		settings.font = "Blocks";

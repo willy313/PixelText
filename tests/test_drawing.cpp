@@ -37,7 +37,7 @@ static AreaList& listWithDot()
 		project.fonts.add(Font::read(makeFontFile("Dot", 4, 4, 3, { { U'.', { "#" }, 2, 2 }, { U'c', { "##", "#." }, 1, 3 } }), error));
 		AreaSettings& s = project.areas.front();
 		s.font = "Dot";
-		s.letterByLetter = false;
+		s.typingSpeed = 0;
 		return project;
 	}());
 	return list;
@@ -48,7 +48,7 @@ static std::string drawDot(std::string_view text, const std::function<void(AreaS
 	TextArea& area = *listWithDot().all().front();
 	AreaSettings settings;
 	settings.font = "Dot";
-	settings.letterByLetter = false;
+	settings.typingSpeed = 0;
 	settings.outline = false;
 	setUp(settings);
 	area.change(settings);
@@ -101,9 +101,9 @@ TEST("Color tags and half see-through pixels")
 	CHECK_EQUAL(image.pixels[0], 0xC0400080u);
 }
 
-TEST("The area grows in the direction of its alignment")
+TEST("With auto size, the area grows in the direction of its alignment")
 {
-	Stage stage([](AreaSettings& s) { s.x = 100; s.y = 50; s.width = 40; s.height = 10; s.fit = Fit::GrowWider; s.letterByLetter = false; });
+	Stage stage([](AreaSettings& s) { s.x = 100; s.y = 50; s.width = 40; s.height = 10; s.autoSize = AutoSize::Width; s.typingSpeed = 0; });
 	stage.area.setText("abc");
 	CHECK_EQUAL(stage.box(), "100,50 40x10");
 	stage.area.setText("abcdefg\nhi");
@@ -118,9 +118,9 @@ TEST("The area grows in the direction of its alignment")
 	CHECK_EQUAL(stage.box(), "100,50 40x10");
 }
 
-TEST("An area that grows taller wraps at its width")
+TEST("Auto size for the height wraps at the width")
 {
-	Stage stage([](AreaSettings& s) { s.width = 40; s.height = 10; s.fit = Fit::GrowTaller; });
+	Stage stage([](AreaSettings& s) { s.width = 40; s.height = 10; s.autoSize = AutoSize::Height; });
 	stage.area.setText("ab cd ef[page]g");
 	CHECK_EQUAL(stage.lines(), "ab/cd/ef/g");
 	CHECK_EQUAL(stage.box(), "0,0 40x40");         // the final size, before the first letter appears
@@ -130,7 +130,7 @@ TEST("An area that grows taller wraps at its width")
 
 TEST("Lines are aligned inside the padding")
 {
-	Stage stage([](AreaSettings& s) { s.letterByLetter = false; s.padding = 5; s.horizontal = Align::End; s.vertical = Align::End; s.height = 40; });
+	Stage stage([](AreaSettings& s) { s.typingSpeed = 0; s.padding = 5; s.horizontal = Align::End; s.vertical = Align::End; s.height = 40; });
 	stage.area.setText("abc\nd");
 	CHECK_EQUAL(stage.area.lineTop(0), 15);
 	CHECK_EQUAL(stage.area.lineTop(1), 25);
@@ -174,6 +174,32 @@ TEST("The waiting symbol makes way for a long last line")
 	CHECK_EQUAL(moved(ink(stage.draw()), r.left, r.top).right, 109);
 }
 
+TEST("The waiting symbol stands where the user wants it")
+{
+	Stage stage([](AreaSettings& s) { s.waitingSymbol = "[color=#FF0000]v"; });
+	stage.area.setText("abc[wait]defghij klm");
+	stage.frames(3);
+	const auto symbolAt = [&](SymbolPosition position, int x, int y)
+	{
+		stage.change([&](AreaSettings& s) { s.symbolPosition = position; s.symbolX = x; s.symbolY = y; });
+		Image image = stage.draw();
+		for (std::uint32_t& pixel : image.pixels)
+			pixel = pixel == 0xFFFF0000u ? pixel : 0;
+		const Rect r = stage.area.drawnArea(), symbol = moved(ink(image), r.left, r.top);
+		return std::to_string(symbol.left) + "," + std::to_string(symbol.top);
+	};
+	CHECK_EQUAL(symbolAt(SymbolPosition::BottomLeft, 0, 0), "0,20");
+	CHECK_EQUAL(symbolAt(SymbolPosition::BottomCenter, 0, 0), "45,20");
+	CHECK_EQUAL(symbolAt(SymbolPosition::BottomRight, 0, 0), "90,20");
+	CHECK_EQUAL(symbolAt(SymbolPosition::BottomRight, 25, 12), "115,32");  // outside the text area
+	CHECK_EQUAL(symbolAt(SymbolPosition::AfterText, 0, 0), "30,0");        // of the letters that can be seen
+	CHECK_EQUAL(symbolAt(SymbolPosition::AfterText, 2, -1), "32,-1");
+	CHECK_EQUAL(symbolAt(SymbolPosition::BottomLeft, 5, -20), "30,0");     // the text is in the way
+	stage.area.continueText();
+	stage.frames(20);
+	CHECK_EQUAL(symbolAt(SymbolPosition::AfterText, 0, 0), "30,10");
+}
+
 TEST("Moving letters: the numbers every platform must get")
 {
 	Style style;
@@ -197,7 +223,7 @@ TEST("Moving letters: the numbers every platform must get")
 
 TEST("Letters that move, shadows and outlines are never cut off")
 {
-	Stage stage([](AreaSettings& s) { s.letterByLetter = false; s.outline = true; s.shadowX = -3; s.shadowY = 4; s.textSize = 150; });
+	Stage stage([](AreaSettings& s) { s.typingSpeed = 0; s.outline = true; s.shadowX = -3; s.shadowY = 4; s.textSize = 150; });
 	stage.area.setText("[wave=7,20][shake=5,1]abcd");
 	for (int i = 0; i < 40; ++i)
 	{
@@ -210,7 +236,7 @@ TEST("Letters that move, shadows and outlines are never cut off")
 
 TEST("A part of a text area looks the same as in the whole image")
 {
-	Stage stage([](AreaSettings& s) { s.letterByLetter = false; s.outline = true; s.shadowX = 2; s.fit = Fit::GrowWider; });
+	Stage stage([](AreaSettings& s) { s.typingSpeed = 0; s.outline = true; s.shadowX = 2; s.autoSize = AutoSize::Width; });
 	stage.area.setText("[wave=3,20]abcdefghijklmnopqrstuvwxyz\nABC");
 	const Image whole = stage.draw();
 	const Rect r = stage.area.drawnArea();
@@ -225,7 +251,7 @@ TEST("A part of a text area looks the same as in the whole image")
 
 TEST("While pages scroll, nothing is drawn above or below the text area")
 {
-	Stage stage([](AreaSettings& s) { s.transition = Transition::Scroll; s.letterByLetter = false; });
+	Stage stage([](AreaSettings& s) { s.pageScroll = 12; s.typingSpeed = 0; });
 	stage.area.setText("a\nb\nc[page]d\ne\nf");
 	stage.frames(1);
 	stage.area.continueText();

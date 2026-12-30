@@ -42,17 +42,17 @@ TEST("Very long texts, typed and all at once, in every setting")
 	for (int kind = 0; kind < 3; ++kind)
 	{
 		const std::string shorter = longText(kind, 10'000), longer = longText(kind, 100'000);
-		for (Fit fit : { Fit::StayInside, Fit::GrowWider, Fit::GrowTaller })
+		for (AutoSize autoSize : { AutoSize::Off, AutoSize::Width, AutoSize::Height })
 			for (bool typed : { true, false })
 			{
-				Stage stage([&](AreaSettings& s) { s.fit = fit; s.letterByLetter = typed; s.width = 300; s.height = 90; });
+				Stage stage([&](AreaSettings& s) { s.autoSize = autoSize; s.typingSpeed = typed ? 100 : 0; s.width = 300; s.height = 90; });
 				const double shortTime = milliseconds([&] { stage.area.setText(shorter); });
 				CHECK(nothingIsLost(stage.area.state()));
 				const double longTime = milliseconds([&] { stage.area.setText(longer); });
 				CHECK(nothingIsLost(stage.area.state()));
 				CHECK(longTime < 40 * shortTime + 5);
 				if (typed)
-					std::cout << "    " << (kind == 0 ? "English" : kind == 1 ? "Japanese" : "one word") << ", setting " << static_cast<int>(fit)
+					std::cout << "    " << (kind == 0 ? "English" : kind == 1 ? "Japanese" : "one word") << ", setting " << static_cast<int>(autoSize)
 						<< ": " << shortTime << " ms for 10,000 and " << longTime << " ms for 100,000 characters\n";
 			}
 	}
@@ -60,9 +60,9 @@ TEST("Very long texts, typed and all at once, in every setting")
 
 TEST("Typing stays fast near the end of a very long text")
 {
-	for (Fit fit : { Fit::StayInside, Fit::GrowWider, Fit::GrowTaller })
+	for (AutoSize autoSize : { AutoSize::Off, AutoSize::Width, AutoSize::Height })
 	{
-		Stage stage([&](AreaSettings& s) { s.fit = fit; s.width = 300; s.height = 90; s.typingSpeed = 1; });
+		Stage stage([&](AreaSettings& s) { s.autoSize = autoSize; s.width = 300; s.height = 90; s.typingSpeed = 1; });
 		stage.area.setText(longText(0, 100'000));
 		while (stage.area.state().shown() < 99'000)
 		{
@@ -83,7 +83,7 @@ TEST("Typing stays fast near the end of a very long text")
 				stage.area.draw(screen, std::max(r.left, r.right - screen.width), std::max(r.top, r.bottom - screen.height));
 			}
 		});
-		std::cout << "    setting " << static_cast<int>(fit) << ": " << time / count << " ms per frame\n";
+		std::cout << "    setting " << static_cast<int>(autoSize) << ": " << time / count << " ms per frame\n";
 		CHECK(time / count < 16);
 	}
 }
@@ -103,7 +103,7 @@ TEST("Setting the same long text in every frame costs almost nothing")
 
 TEST("Setting long texts many times does not collect memory")
 {
-	Stage stage([](AreaSettings& s) { s.letterByLetter = false; });
+	Stage stage([](AreaSettings& s) { s.typingSpeed = 0; });
 	const std::string texts[] = { longText(0, 10'000), longText(1, 10'000) };
 	for (int i = 0; i < 200; ++i)
 		stage.area.setText(texts[i % 2]);

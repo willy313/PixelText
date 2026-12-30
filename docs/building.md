@@ -6,7 +6,7 @@
 | --- | --- |
 | `core/` | Everything that is not about Fusion: tags, lines, pages, typing, drawing, saving. Read it in this order: `tags`, `layout`, `playback`, `painter`, `text_area`, `area_list` |
 | `extension/` | The Fusion object. `menus.py` is the one list of all actions, conditions and expressions. `Platform.hpp` is all that a new platform has to provide |
-| `extension/windows/` | The Windows versions of `Platform.hpp` and of the Text area window |
+| `extension/windows/` | The Windows versions of `Platform.hpp` and of the Text areas window |
 | `font_tool/` | The web page that makes `.pixelfont` files |
 | `tests/` | Tests. `tests/fusion/` has a small stand-in for the SDK, so that events and drawing are tested without Fusion |
 | `tools/` | Programs that help while working on it |
@@ -18,7 +18,7 @@
 make -j test          # all tests
 make -j test-safe     # the same with checks for memory errors
 make preview          # draws a text into a picture, see tools/preview.cpp
-make window           # the Text area window as a Windows program (needs MinGW)
+make window           # the Text areas window as a Windows program (needs MinGW)
 ```
 
 ## The extension

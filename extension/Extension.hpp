@@ -29,26 +29,27 @@ public:
 	DarkEdif::FusionDebugger FusionDebugger;
 
 	// ---- Actions (Actions.cpp) ----
-	void SetText(const TCHAR* area, const TCHAR* text);
-	void ContinueText(const TCHAR* area);
-	void PauseTyping(const TCHAR* area);
-	void ResumeTyping(const TCHAR* area);
-
 	void CreateTextArea(const TCHAR* newArea, const TCHAR* areaToCopy, int x, int y);
-	void DestroyTextArea(const TCHAR* area);
-	void SetAreaPosition(const TCHAR* area, int x, int y);
-	void SetAreaSize(const TCHAR* area, int width, int height);
-	void SetFit(const TCHAR* area, int fit);
-	void AttachToObject(const TCHAR* area, RunObject* object, int offsetX, int offsetY);
-	void DetachFromObject(const TCHAR* area);
+	void DeleteTextArea(const TCHAR* area);
 	void ShowTextArea(const TCHAR* area);
 	void HideTextArea(const TCHAR* area);
 
-	void SetHowTextAppears(const TCHAR* area, int letterByLetter);
+	void SetText(const TCHAR* area, const TCHAR* text);
+
+	void ContinueText(const TCHAR* area);
+	void PauseTyping(const TCHAR* area);
+	void ResumeTyping(const TCHAR* area);
 	void SetTypingSpeed(const TCHAR* area, float framesPerLetter);
-	void SetEndPagesAtSentences(const TCHAR* area, int on);
-	void SetPageTransition(const TCHAR* area, int transition);
+	void SetPageScroll(const TCHAR* area, int frames);
 	void SetWaitingSymbol(const TCHAR* area, const TCHAR* symbol);
+	void SetWaitingSymbolPosition(const TCHAR* area, int position, int offsetX, int offsetY);
+	void SetEndPagesAtSentences(const TCHAR* area, int on);
+
+	void SetPosition(const TCHAR* area, int x, int y);
+	void SetSize(const TCHAR* area, int width, int height);
+	void SetAutoSize(const TCHAR* area, int autoSize);
+	void AttachToObject(const TCHAR* area, RunObject* object, int offsetX, int offsetY);
+	void DetachFromObject(const TCHAR* area);
 
 	void SetFont(const TCHAR* area, const TCHAR* font);
 	void SetRubyFont(const TCHAR* area, const TCHAR* font);
@@ -62,33 +63,39 @@ public:
 	void SetShadow(const TCHAR* area, int color, int offsetX, int offsetY);
 
 	// ---- Conditions (Conditions.cpp) ----
+	bool IsShown(const TCHAR* area);
+
 	bool OnTypingStarted(const TCHAR* area);
+	bool OnLetterTyped(const TCHAR* area);
+	bool OnCallTagReached(const TCHAR* area, const TCHAR* call);
 	bool OnWaitingForContinue(const TCHAR* area);
 	bool OnDialogEnded(const TCHAR* area);
-	bool OnCallTagReached(const TCHAR* area, const TCHAR* call);
-	bool OnLetterTyped(const TCHAR* area);
 	bool IsTyping(const TCHAR* area);
 	bool IsWaitingForContinue(const TCHAR* area);
-	bool IsVisible(const TCHAR* area);
 	bool IsOnLastPage(const TCHAR* area);
+
 	bool IsMouseOver(const TCHAR* area);
+	bool ObjectOverlaps(int objects, const TCHAR* area);   // the number of the objects' type or qualifier in Fusion's list
 
 	// ---- Expressions (Expressions.cpp) ----
-	int VisibleLetters(const TCHAR* area);
-	const TCHAR* LastLetter(const TCHAR* area);
-	int LineCount(const TCHAR* area);
-	int LineY(const TCHAR* area, int line);
+	const TCHAR* EventArea();
+
 	int TextWidth(const TCHAR* area);
 	int TextHeight(const TCHAR* area);
-	const TCHAR* CallName();
-	const TCHAR* PlainText(const TCHAR* text);
+	int LineCount(const TCHAR* area);
+	int LineY(const TCHAR* area, int line);
+	const TCHAR* IgnoreTags(const TCHAR* text);
+
+	int VisibleLetters(const TCHAR* area);
+	const TCHAR* LastLetter(const TCHAR* area);
 	int Page(const TCHAR* area);
 	int PageCount(const TCHAR* area);
+	const TCHAR* CallName();
+
 	int AreaX(const TCHAR* area);
 	int AreaY(const TCHAR* area);
 	int AreaWidth(const TCHAR* area);
 	int AreaHeight(const TCHAR* area);
-	const TCHAR* EventArea();
 
 	// ---- What Fusion calls ----
 	REFLAG Handle();                             // once per frame
@@ -112,11 +119,12 @@ private:
 	void triggerEvents();
 
 	// ---- Positions ----
-	// Text areas are measured from the Pixel Text object, or from the object that they follow (core/text_area.h).
-	// Events measure from the corner of the window, or from the corner of the frame with "Follow the frame" on.
-	pixeltext::Point placeInFrame(const pixeltext::TextArea& area);   // of the point that the text area is measured from
-	pixeltext::Point placeInEvents(const pixeltext::TextArea& area);
-	void detach(pixeltext::TextArea& area);      // it stays where it is
+	// The user measures positions from the corner of the window, or with "Follow the frame" on from the corner of the frame.
+	// A text area that is attached to an object is measured from that object (core/text_area.h).
+	pixeltext::Point corner();                                  // where the user's position 0, 0 is in the frame
+	pixeltext::Point origin(const pixeltext::TextArea& area);   // what the text area is measured from, in the frame
+	pixeltext::Rect placeInFrame(const pixeltext::TextArea& area);
+	pixeltext::Rect placeForUser(const pixeltext::TextArea& area);
 	void letGoOfDestroyedObjects();
 
 	// ---- Fonts ----

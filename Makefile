@@ -2,7 +2,7 @@
 #   make -j test        all tests
 #   make -j test-safe   the same, but also finds memory and arithmetic errors (slower)
 #   make preview        a program that draws a text into a picture, see tools/preview.cpp
-#   make window         the Text area window as a program for Windows, see tools/area_window.cpp (needs MinGW)
+#   make window         the Text areas window as a program for Windows, see tools/area_window.cpp (needs MinGW)
 CXXFLAGS = -std=c++17 -Wall -Wextra -Werror $(gcc_only) $(mode)
 core := $(wildcard core/*.cpp)
 # Not extension/windows/, which needs Windows. tests/fusion/ has stand-ins for what it does.

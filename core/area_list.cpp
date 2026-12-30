@@ -40,8 +40,8 @@ TextArea* AreaList::create(std::string_view name, std::string_view nameToCopy, i
 	settings.name = name;
 	settings.x = x;
 	settings.y = y;
-	settings.visibleAtStart = true;
-	settings.defaultText.clear();
+	settings.shownAtStart = true;
+	settings.text.clear();
 	if (const auto existing = position(name); existing != areas.end())
 	{
 		warn("The new text area \"" + std::string(name) + "\" replaces the one with the same name");
@@ -50,7 +50,7 @@ TextArea* AreaList::create(std::string_view name, std::string_view nameToCopy, i
 	return areas.emplace_back(std::make_unique<TextArea>(std::move(settings), fonts, outbox)).get();
 }
 
-void AreaList::destroy(std::string_view name)
+void AreaList::remove(std::string_view name)
 {
 	if (find(name))
 		areas.erase(position(name));

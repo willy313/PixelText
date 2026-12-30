@@ -8,24 +8,24 @@ Extension::Extension(RunObject* const object, const EDITDATA* const edPtr, const
 	  areas(readObject(edPtr, dataError))
 {
 	// Written by menus.py
-	LinkAction(0, SetText);
-	LinkAction(1, ContinueText);
-	LinkAction(2, PauseTyping);
-	LinkAction(3, ResumeTyping);
-	LinkAction(4, CreateTextArea);
-	LinkAction(5, DestroyTextArea);
-	LinkAction(6, SetAreaPosition);
-	LinkAction(7, SetAreaSize);
-	LinkAction(8, SetFit);
-	LinkAction(9, AttachToObject);
-	LinkAction(10, DetachFromObject);
-	LinkAction(11, ShowTextArea);
-	LinkAction(12, HideTextArea);
-	LinkAction(13, SetHowTextAppears);
-	LinkAction(14, SetTypingSpeed);
-	LinkAction(15, SetEndPagesAtSentences);
-	LinkAction(16, SetPageTransition);
-	LinkAction(17, SetWaitingSymbol);
+	LinkAction(0, CreateTextArea);
+	LinkAction(1, DeleteTextArea);
+	LinkAction(2, ShowTextArea);
+	LinkAction(3, HideTextArea);
+	LinkAction(4, SetText);
+	LinkAction(5, ContinueText);
+	LinkAction(6, PauseTyping);
+	LinkAction(7, ResumeTyping);
+	LinkAction(8, SetTypingSpeed);
+	LinkAction(9, SetPageScroll);
+	LinkAction(10, SetWaitingSymbol);
+	LinkAction(11, SetWaitingSymbolPosition);
+	LinkAction(12, SetEndPagesAtSentences);
+	LinkAction(13, SetPosition);
+	LinkAction(14, SetSize);
+	LinkAction(15, SetAutoSize);
+	LinkAction(16, AttachToObject);
+	LinkAction(17, DetachFromObject);
 	LinkAction(18, SetFont);
 	LinkAction(19, SetRubyFont);
 	LinkAction(20, SetTextSize);
@@ -36,31 +36,32 @@ Extension::Extension(RunObject* const object, const EDITDATA* const edPtr, const
 	LinkAction(25, SetPadding);
 	LinkAction(26, SetOutline);
 	LinkAction(27, SetShadow);
-	LinkCondition(0, OnTypingStarted);
-	LinkCondition(1, OnWaitingForContinue);
-	LinkCondition(2, OnDialogEnded);
+	LinkCondition(0, IsShown);
+	LinkCondition(1, OnTypingStarted);
+	LinkCondition(2, OnLetterTyped);
 	LinkCondition(3, OnCallTagReached);
-	LinkCondition(4, OnLetterTyped);
-	LinkCondition(5, IsTyping);
-	LinkCondition(6, IsWaitingForContinue);
-	LinkCondition(7, IsVisible);
+	LinkCondition(4, OnWaitingForContinue);
+	LinkCondition(5, OnDialogEnded);
+	LinkCondition(6, IsTyping);
+	LinkCondition(7, IsWaitingForContinue);
 	LinkCondition(8, IsOnLastPage);
 	LinkCondition(9, IsMouseOver);
-	LinkExpression(0, VisibleLetters);
-	LinkExpression(1, LastLetter);
-	LinkExpression(2, LineCount);
-	LinkExpression(3, LineY);
-	LinkExpression(4, TextWidth);
-	LinkExpression(5, TextHeight);
-	LinkExpression(6, CallName);
-	LinkExpression(7, PlainText);
+	LinkCondition(10, ObjectOverlaps);
+	LinkExpression(0, EventArea);
+	LinkExpression(1, TextWidth);
+	LinkExpression(2, TextHeight);
+	LinkExpression(3, LineCount);
+	LinkExpression(4, LineY);
+	LinkExpression(5, IgnoreTags);
+	LinkExpression(6, VisibleLetters);
+	LinkExpression(7, LastLetter);
 	LinkExpression(8, Page);
 	LinkExpression(9, PageCount);
-	LinkExpression(10, AreaX);
-	LinkExpression(11, AreaY);
-	LinkExpression(12, AreaWidth);
-	LinkExpression(13, AreaHeight);
-	LinkExpression(14, EventArea);
+	LinkExpression(10, CallName);
+	LinkExpression(11, AreaX);
+	LinkExpression(12, AreaY);
+	LinkExpression(13, AreaWidth);
+	LinkExpression(14, AreaHeight);
 	// End of the links
 
 	// Already here: Fusion never draws an object that has no size when it is created
@@ -113,31 +114,20 @@ TextArea* Extension::find(const TCHAR* area) { return areas.find(DarkEdif::TStri
 
 // ---- Positions ----
 
-Point Extension::placeInFrame(const TextArea& area)
+Point Extension::corner()
+{
+	const Rect window = platform::window(rhPtr);
+	return platform::followsFrame(rdPtr) ? Point{} : Point{ window.left, window.top };
+}
+
+Point Extension::origin(const TextArea& area)
 {
 	const RunObjectMultiPlatPtr followed = area.followed != 0 ? Runtime.RunObjPtrFromFixed(area.followed) : nullptr;
-	const auto* place = (followed ? followed : rdPtr)->get_rHo();
-	return { place->get_X(), place->get_Y() };
+	return followed ? Point{ followed->get_rHo()->get_X(), followed->get_rHo()->get_Y() } : corner();
 }
 
-Point Extension::placeInEvents(const TextArea& area)
-{
-	Point place = placeInFrame(area);
-	if (!platform::followsFrame(rdPtr))
-	{
-		const Rect window = platform::window(rhPtr);
-		place = { place.x - window.left, place.y - window.top };
-	}
-	return place;
-}
-
-void Extension::detach(TextArea& area)
-{
-	const Point before = placeInFrame(area);
-	area.followed = 0;
-	const Point after = placeInFrame(area);
-	area.moveTo(area.settings().x + before.x - after.x, area.settings().y + before.y - after.y);
-}
+Rect Extension::placeInFrame(const TextArea& area) { return moved(area.area(), origin(area).x, origin(area).y); }
+Rect Extension::placeForUser(const TextArea& area) { return moved(placeInFrame(area), -corner().x, -corner().y); }
 
 void Extension::letGoOfDestroyedObjects()
 {
@@ -168,9 +158,9 @@ void Extension::drawAreas(DarkEdif::Surface& target)
 	for (std::size_t i = 0; i < drawn.size(); ++i)
 	{
 		TextArea& area = *areas.all()[i];
-		const Point place = placeInFrame(area);
+		const Point from = origin(area);
 		const Rect whole = area.drawnArea();
-		const Rect onScreen = moved(whole, place.x - window.left, place.y - window.top);
+		const Rect onScreen = moved(whole, from.x - window.left, from.y - window.top);
 		const Rect shown = common(onScreen, visible);
 		if (!area.isVisible() || shown.empty())
 			continue;

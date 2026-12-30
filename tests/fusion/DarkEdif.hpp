@@ -46,6 +46,7 @@ struct RunHeader
 	pixeltext::Point mouse;                          // in the frame
 	DarkEdif::Surface screen{ pixeltext::Image(320, 240) };
 	std::map<std::string, std::string> files;
+	std::map<int, std::vector<struct RunObject*>> picked;   // by an event, for each number of a condition
 };
 
 struct RunObject
@@ -61,7 +62,7 @@ struct RunObject
 	int fixed;
 	int x, y;
 	bool followsFrame = false;
-	pixeltext::Rect rectangle;
+	pixeltext::Rect rectangle;                       // in the frame
 };
 typedef RunObject* RunObjectMultiPlatPtr;
 
@@ -129,7 +130,7 @@ struct Runtime
 	void GenerateEvent(int condition) { if (whenTriggered) whenTriggered(condition); }
 	void CancelRepeatingObjectAction() {}
 	TCHAR* CopyString(const TCHAR* text) { return strings.emplace_back(text).data(); }
-	RunObject* RunObjPtrFromFixed(int fixed) const
+	RunObject* RunObjPtrFromFixed(int fixed)
 	{
 		const auto found = objects.find(fixed);
 		return found == objects.end() ? nullptr : found->second;

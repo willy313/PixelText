@@ -28,7 +28,7 @@ public:
 
 	// ---- What events can do ----
 	const AreaSettings& settings() const { return set; }
-	void change(AreaSettings settings);     // "How text appears" is used from the next text on
+	void change(AreaSettings settings);     // text that is there already does not start to be typed
 	void moveTo(int x, int y);
 	void setText(std::string_view text);
 	void continueText();
@@ -49,14 +49,14 @@ public:
 	std::string lastLetter() const;
 	int lineTop(int line) const;            // the first line is 0; lines that do not exist count as the nearest one
 
-	// ---- Where it is, measured from the object, and how it looks ----
-	Rect area() const;                      // after growing
+	// ---- Where it is, and how it looks ----
+	Rect area() const;                      // as shown, with auto size
 	Rect drawnArea() const;                 // with everything that may stick out: outline, shadow, moving letters
 	void draw(Image& image, int left, int top);   // the image shows the part of drawnArea() that starts at left, top
 	unsigned looks() const { return lookNumber; } // changes when it has to be drawn again; never the same for two text areas
 
-	// The game object that the text area follows, by a number of the platform; 0 = none. While it follows one, its position
-	// is measured from that object.
+	// The game object that the text area is attached to, by a number of the platform; 0 = none. While it is attached, its
+	// position is measured from that object.
 	int followed = 0;
 
 private:
@@ -71,7 +71,8 @@ private:
 	Rect inside() const;                    // the area without its padding
 	int pageTop() const;
 	Rect lineArea(const Line& line) const;
-	Point symbolPlace() const;
+	Rect lastShownLine() const;
+	Rect symbolArea() const;
 
 	AreaSettings set;
 	const FontList& fonts;

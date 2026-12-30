@@ -4,7 +4,7 @@
 
 #if EditorBuild
 
-// Opens the Text area window: a double-click on the object, Edit in its menu, or the button in the Properties panel.
+// Opens the Text areas window: a double-click on the object, Edit in its menu, or the button in the Properties panel.
 // True if the user changed something. edPtr is then another one.
 bool editTextAreas(mv* mV, EDITDATA*& edPtr);
 

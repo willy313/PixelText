@@ -40,7 +40,7 @@ int main(int count, char** arguments)
 	settings.width = 240;
 	settings.height = 80;
 	settings.padding = 4;
-	settings.letterByLetter = false;
+	settings.typingSpeed = 0;
 	settings.outline = true;
 	settings.shadowX = settings.shadowY = 1;
 	settings.waitingSymbol = "▼";

@@ -124,7 +124,7 @@ void Playback::showAtOnce()
 	}
 }
 
-void Playback::continueText(Transition transition)
+void Playback::continueText(int framesToScroll)
 {
 	if (state == State::Typing && !paused)
 	{
@@ -159,15 +159,17 @@ void Playback::continueText(Transition transition)
 			return;
 		}
 		beginPage(pageIndex + 1);
-		if (transition == Transition::Scroll)
+		if (framesToScroll > 0)
 		{
 			state = State::Scrolling;
-			scrollLeft = scrollFrames;
+			scrollFrames = scrollLeft = framesToScroll;
 		}
 		else if (!typed)
 			showAtOnce();
 	}
 }
+
+int Playback::leftToScroll(int height) const { return isScrolling() ? height * scrollLeft / scrollFrames : 0; }
 
 int Playback::shownAfterScroll() const
 {

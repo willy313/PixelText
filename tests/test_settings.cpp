@@ -6,14 +6,15 @@ static Project exampleProject()
 	AreaSettings dialog;
 	dialog.name = "dialog";
 	dialog.x = -5, dialog.y = 7, dialog.width = 300, dialog.height = 80;
-	dialog.fit = Fit::GrowTaller;
-	dialog.visibleAtStart = false;
-	dialog.defaultText = "漢字\nand [size=2]more";
-	dialog.letterByLetter = false;
+	dialog.autoSize = AutoSize::Height;
+	dialog.shownAtStart = false;
+	dialog.text = "漢字\nand [size=2]more";
 	dialog.typingSpeed = 150;
-	dialog.endPagesAtSentences = false;
-	dialog.transition = Transition::Scroll;
+	dialog.pageScroll = 12;
 	dialog.waitingSymbol = "▼";
+	dialog.symbolPosition = SymbolPosition::AfterText;
+	dialog.symbolX = -3, dialog.symbolY = 4;
+	dialog.endPagesAtSentences = false;
 	dialog.font = "Blocks", dialog.rubyFont = "Small blocks";
 	dialog.textSize = 250, dialog.textColor = 0x123456;
 	dialog.horizontal = Align::Middle, dialog.vertical = Align::End;
@@ -37,22 +38,45 @@ TEST("Everything that is saved can be read back")
 	CHECK(copy->fonts.find("blocks") && copy->fonts.find("blocks")->file() == blocks()->file());
 }
 
-TEST("The saved format of version 1 stays readable")
+TEST("The saved format of version 2 stays readable")
 {
-	// The settings of a new text area as version 1 saved them. Never change this text: projects of users look like this.
+	// The settings of a text area as version 2 saves them. Never change this text: projects of users look like this.
 	const std::string_view saved(
+		"PXTX\x02\x00" "\x01\x00\x00\x00" "\x60\x00\x00\x00"
+		"\x04\x00\x00\x00main" "\x00\x00\x00\x00" "\x00\x00\x00\x00" "\xC8\x00\x00\x00" "\x3C\x00\x00\x00" "\x00" "\x01"
+		"\x01\x00\x00\x00" "A" "\xC8\x00\x00\x00" "\x07\x00\x00\x00"
+		"\x00\x00\x00\x00" "\x02" "\x00\x00\x00\x00" "\x00\x00\x00\x00" "\x01"
+		"\x00\x00\x00\x00" "\x00\x00\x00\x00" "\x64\x00\x00\x00" "\xFF\xFF\xFF\x00" "\x00" "\x00" "\x00\x00\x00\x00" "\x00\x00\x00\x00"
+		"\x01" "\x00\x00\x00\x00" "\x00\x00\x00\x00" "\x00\x00\x00\x00" "\x00\x00\x00\x00"
+		"\x00\x00\x00\x00", 114);
+	Project expected;
+	expected.areas[0].text = "A";
+	expected.areas[0].pageScroll = 7;
+	CHECK(saveProject(expected) == saved);
+	std::string error;
+	const auto project = readProject(saved, error);
+	CHECK(project && project->areas == expected.areas);
+}
+
+TEST("Objects from the first test builds can still be read")
+{
+	std::string saved(
 		"PXTX\x01\x00" "\x01\x00\x00\x00" "\x54\x00\x00\x00"
 		"\x04\x00\x00\x00main" "\x00\x00\x00\x00" "\x00\x00\x00\x00" "\xC8\x00\x00\x00" "\x3C\x00\x00\x00" "\x00" "\x01"
 		"\x00\x00\x00\x00" "\x01" "\xC8\x00\x00\x00" "\x01" "\x00" "\x00\x00\x00\x00"
 		"\x00\x00\x00\x00" "\x00\x00\x00\x00" "\x64\x00\x00\x00" "\xFF\xFF\xFF\x00" "\x00" "\x00" "\x00\x00\x00\x00" "\x00\x00\x00\x00"
 		"\x00" "\x00\x00\x00\x00" "\x00\x00\x00\x00" "\x00\x00\x00\x00" "\x00\x00\x00\x00"
 		"\x00\x00\x00\x00", 102);
-	Project expected;
-	expected.areas[0].outline = false;                // new text areas had no outline then
-	CHECK(saveProject(expected) == saved);
 	std::string error;
-	const auto project = readProject(saved, error);
-	CHECK(project && project->areas == expected.areas);
+	auto project = readProject(saved, error);
+	AreaSettings expected;
+	expected.text.clear(), expected.outline = false;  // the standard then
+	CHECK(project && project->areas.front() == expected);
+
+	saved[44] = 0, saved[50] = 1;                     // all at once, and pages scroll
+	project = readProject(saved, error);
+	expected.typingSpeed = 0, expected.pageScroll = 12;
+	CHECK(project && project->areas.front() == expected);
 }
 
 TEST("Data from a version with fewer or more settings can be read")
@@ -127,10 +151,13 @@ TEST("Numbers that make no sense are brought back into range")
 	settings.width = -5;
 	settings.textSize = 0;
 	settings.typingSpeed = -1;
-	settings.fit = static_cast<Fit>(9);
+	settings.pageScroll = -1;
+	settings.autoSize = static_cast<AutoSize>(9);
+	settings.symbolPosition = static_cast<SymbolPosition>(9);
 	settings = withValidNumbers(settings);
 	CHECK_EQUAL(settings.width, 1);
 	CHECK_EQUAL(settings.textSize, 50);
 	CHECK_EQUAL(settings.typingSpeed, 0);
-	CHECK(settings.fit == Fit::GrowTaller);
+	CHECK_EQUAL(settings.pageScroll, 0);
+	CHECK(settings.autoSize == AutoSize::Height && settings.symbolPosition == SymbolPosition::AfterText);
 }

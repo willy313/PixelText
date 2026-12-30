@@ -16,10 +16,10 @@ public:
 	// An empty name means the first text area. Null when there is none with this name, which is then reported once.
 	TextArea* find(std::string_view name);
 
-	// Makes a visible text area without text, with the settings of another one. It replaces one with the same name.
+	// Makes a text area that is shown and has no text, with the settings of another one. It replaces one with the same name.
 	// Null when there is no text area to copy.
 	TextArea* create(std::string_view name, std::string_view nameToCopy, int x, int y);
-	void destroy(std::string_view name);
+	void remove(std::string_view name);
 
 	void update();                          // one frame of the game
 
