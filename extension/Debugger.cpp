@@ -1,4 +1,4 @@
-// What Fusion's debugger shows about the object: a line for each text area, and everything that went wrong.
+// What Fusion's debugger shows about the object: the last problem, whether it is drawn, and a line for each text area.
 #include "Common.hpp"
 #include "core/unicode.h"
 #include <algorithm>
@@ -26,10 +26,15 @@ static std::string describe(const TextArea& area)
 		+ ", font " + (settings.font.empty() ? "built-in" : settings.font) + ": " + shorten(area.text(), 100);
 }
 
+static std::string describe(const Point& place) { return std::to_string(place.x) + ", " + std::to_string(place.y); }
+
 void Extension::updateDebugger()
 {
 	if (listedInDebugger.empty())
+	{
 		FusionDebugger.AddItemToDebugger(_T("Last problem: "), _T("none"), nullptr, nullptr, 0, listedInDebugger.emplace_back("problem").c_str());
+		FusionDebugger.AddItemToDebugger(_T("Drawn: "), _T("-"), nullptr, nullptr, 0, listedInDebugger.emplace_back("drawn").c_str());
+	}
 	for (const std::string& warning : areas.takeWarnings())
 	{
 		const std::tstring line = DarkEdif::UTF8ToTString(shorten(warning, 400));
@@ -40,8 +45,13 @@ void Extension::updateDebugger()
 	if (--framesUntilListed > 0)
 		return;
 	framesUntilListed = 15;
+	const Rect window = platform::window(rhPtr);
+	const std::string drawing = std::to_string(framesDrawn) + " of " + std::to_string(framesRun) + " frames, object at "
+		+ describe(Point{ rdPtr->get_rHo()->get_X(), rdPtr->get_rHo()->get_Y() }) + ", window at " + describe(Point{ window.left, window.top })
+		+ " with " + std::to_string(window.width()) + " x " + std::to_string(window.height()) + " pixels";
+	FusionDebugger.UpdateItemInDebugger("drawn", DarkEdif::UTF8ToTString(drawing));
 	for (const std::string& id : listedInDebugger)
-		if (id != "problem")
+		if (id.compare(0, 5, "area ") == 0)
 			FusionDebugger.UpdateItemInDebugger(id.c_str(), _T("destroyed"));
 	for (const auto& area : areas.all())
 	{

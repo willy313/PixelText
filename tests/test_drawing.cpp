@@ -49,6 +49,7 @@ static std::string drawDot(std::string_view text, const std::function<void(AreaS
 	AreaSettings settings;
 	settings.font = "Dot";
 	settings.letterByLetter = false;
+	settings.outline = false;
 	setUp(settings);
 	area.change(settings);
 	area.setText(text);

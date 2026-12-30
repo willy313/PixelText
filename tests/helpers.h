@@ -65,6 +65,7 @@ struct Stage
 		settings.width = 100;
 		settings.height = 30;
 		settings.typingSpeed = 100;
+		settings.outline = false;
 		settings.font = "Blocks";
 		if (setUp)
 			setUp(settings);

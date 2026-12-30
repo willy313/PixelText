@@ -47,10 +47,12 @@ TEST("The saved format of version 1 stays readable")
 		"\x00\x00\x00\x00" "\x00\x00\x00\x00" "\x64\x00\x00\x00" "\xFF\xFF\xFF\x00" "\x00" "\x00" "\x00\x00\x00\x00" "\x00\x00\x00\x00"
 		"\x00" "\x00\x00\x00\x00" "\x00\x00\x00\x00" "\x00\x00\x00\x00" "\x00\x00\x00\x00"
 		"\x00\x00\x00\x00", 102);
-	CHECK(saveProject(Project{}) == saved);
+	Project expected;
+	expected.areas[0].outline = false;                // new text areas had no outline then
+	CHECK(saveProject(expected) == saved);
 	std::string error;
 	const auto project = readProject(saved, error);
-	CHECK(project && project->areas == Project{}.areas);
+	CHECK(project && project->areas == expected.areas);
 }
 
 TEST("Data from a version with fewer or more settings can be read")

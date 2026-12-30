@@ -31,10 +31,10 @@ struct AreaSettings
 
 	std::string font, rubyFont;             // names; empty: the built-in font, and no ruby
 	int textSize = 100;                     // hundredths
-	int textColor = 0xFFFFFF;
+	int textColor = 0xFFFFFF;               // white with a black outline can be seen on every background
 	Align horizontal = Align::Start, vertical = Align::Start;
 	int lineSpacing = 0, padding = 0;
-	bool outline = false;
+	bool outline = true;
 	int outlineColor = 0x000000;
 	int shadowColor = 0x000000;
 	int shadowX = 0, shadowY = 0;           // font pixels; 0, 0: no shadow

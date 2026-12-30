@@ -138,5 +138,6 @@ private:
 	// ---- The debugger (Debugger.cpp) ----
 	std::deque<std::string> listedInDebugger;    // the debugger keeps pointers to these names, and a deque never moves them
 	int framesUntilListed = 0;
+	int framesRun = 0, framesDrawn = 0;
 	void updateDebugger();
 };

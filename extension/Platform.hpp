@@ -16,8 +16,8 @@ pixeltext::Rect window(RunHeader* game);            // the part of the frame tha
 pixeltext::Point mouse(RunHeader* game);            // in frame positions
 bool followsFrame(RunObjectMultiPlatPtr object);    // Fusion's option "Follow the frame"
 
-// Fusion only draws objects that touch the window. This stretches the object's rectangle over the whole window, and
-// leaves its position alone: that is the user's.
+// Fusion only draws objects that have a size and touch the window. This stretches the object's rectangle over the whole
+// window, and leaves its position alone: that is the user's.
 void coverWindow(RunObjectMultiPlatPtr object, const pixeltext::Rect& window);
 
 // ---- Files ----

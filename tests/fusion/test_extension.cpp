@@ -57,7 +57,8 @@ struct Game
 		{
 			text.Handle();
 			header.screen = { Image(320, 240) };
-			text.Display();
+			if (hasSize)
+				text.Display();
 		}
 	}
 	std::string place(const char* area) { return std::to_string(text.AreaX(area)) + "," + std::to_string(text.AreaY(area)); }
@@ -83,6 +84,7 @@ struct Game
 	RunObject object{ header, 1, 20, 30 };
 	SavedObject saved;
 	Extension text{ &object, saved.data, nullptr };
+	const bool hasSize = !object.rectangle.empty();       // Fusion never draws an object that has no size when it is created
 	std::string events;
 	std::function<void(int condition)> eventSheet;
 };
@@ -345,6 +347,7 @@ TEST("The debugger lists the text areas and the last problem")
 		lines += line.title + line.text + "\n";
 	CHECK_EQUAL(lines,
 		"Last problem: There is no text area \"nobody\"\n"
+		"Drawn: 15 of 16 frames, object at 20, 30, window at 0, 0 with 320 x 240 pixels\n"
 		"main: waiting for Continue, page 1 of 1, at 0, 0, font Blocks: Hello\n"
 		"other: destroyed\n");
 }

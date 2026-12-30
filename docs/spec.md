@@ -230,7 +230,7 @@ A window for setting up text areas. It shows and previews **one text area at a t
 | | Alignment | Left, Center, Right |
 | | Vertical alignment | Top (default), Middle, Bottom |
 | | Line spacing, Padding | number |
-| | Outline, Outline color | checkbox, color |
+| | Outline, Outline color | checkbox, on by default; color, black by default. White text with a black outline can be seen on every background |
 | | Shadow color, Shadow offset X, Y | color, numbers; offset 0, 0 means no shadow |
 
 Settings that have no effect with the current choices are grayed out, for example Typing speed when text appears all at once, and Page transition when the area can grow.
@@ -247,7 +247,7 @@ Settings that have no effect with the current choices are grayed out, for exampl
 
 **Preview**
 
-- Shows the selected text area with its default text, drawn by the same core as in the game. If there is no default text, show a short sample that is not saved.
+- Shows the selected text area with its default text, drawn by the same core as in the game. If there is no default text, show a short sample that is not saved, and that says so.
 - Zoom steps: 25 %, 50 %, 100 %, 200 %, 300 %, 400 %. From 100 % up, every pixel matches the game. **Fit** picks the largest step that shows the whole area. Drag to pan when the area is larger than the preview.
 - **Play** runs typing, effects and page changes as in the game. A click in the preview works as Continue.
 - The background color of the preview can be changed, so that white and black text can both be seen. This is not saved in the object.
@@ -500,3 +500,4 @@ There is one core, in C++. For HTML5 it is converted to JavaScript with Emscript
 **Changed after the first try in Fusion**
 
 - 4.1: in the frame editor the object is only its icon. Before, it drew the outline, name and default text of every text area.
+- 4.3: new text areas have an outline, because white text cannot be seen on Fusion’s white frames. The sample in the preview says that the game does not show it.

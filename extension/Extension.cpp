@@ -63,6 +63,8 @@ Extension::Extension(RunObject* const object, const EDITDATA* const edPtr, const
 	LinkExpression(14, EventArea);
 	// End of the links
 
+	// Already here: Fusion never draws an object that has no size when it is created
+	platform::coverWindow(rdPtr, platform::window(rhPtr));
 	if (!dataError.empty())
 		areas.warn(dataError);
 }
@@ -75,6 +77,7 @@ Extension::~Extension() = default;
 REFLAG Extension::Handle()
 {
 	platform::coverWindow(rdPtr, platform::window(rhPtr));
+	++framesRun;
 	letGoOfDestroyedObjects();
 	areas.update();
 	triggerEvents();
@@ -150,6 +153,7 @@ void Extension::letGoOfDestroyedObjects()
 
 void Extension::Display()
 {
+	++framesDrawn;
 	letGoOfDestroyedObjects();
 	screen.show(rhPtr, rdPtr, [this](DarkEdif::Surface& target) { drawAreas(target); });
 }

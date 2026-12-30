@@ -124,5 +124,6 @@ not know. **Alignment** decides which way they grow: text on the right grows to 
   application's *Binary Data*, or put it next to your game.
 - **Effects.** Effects from Fusion's *Effects* tab apply to all text areas of the object. They need the display mode
   Direct3D 9 or 11.
-- **Something is wrong?** Fusion's debugger lists every text area, and the last problem that Pixel Text found.
+- **Something is wrong?** Fusion's debugger lists every text area, the last problem that Pixel Text found, and how often the
+  object was drawn.
 - **Not supported:** Arabic, Hebrew, Hindi, Thai and other scripts whose letters join, stack or run from right to left.

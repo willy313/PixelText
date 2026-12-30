@@ -45,9 +45,12 @@ bool followsFrame(RunObjectMultiPlatPtr object)
 void coverWindow(RunObjectMultiPlatPtr object, const Rect& window)
 {
 	auto* const place = object->get_rHo();
-	place->SetSize(window.width(), window.height());
-	place->hoImgXSpot = place->get_X() - window.left;
-	place->hoImgYSpot = place->get_Y() - window.top;
+	const Point hotSpot{ place->get_X() - window.left, place->get_Y() - window.top };
+	if (hotSpot.x == place->hoImgXSpot && hotSpot.y == place->hoImgYSpot && window.width() == place->hoImgWidth && window.height() == place->hoImgHeight)
+		return;
+	place->hoImgXSpot = hotSpot.x;
+	place->hoImgYSpot = hotSpot.y;
+	place->SetSize(window.width(), window.height());      // also tells Fusion that the rectangle has changed
 }
 
 // ---- Files ----
@@ -164,7 +167,7 @@ static std::unique_ptr<DarkEdif::Surface> effectSurface(RunHeader* game, DarkEdi
 void Screen::show(RunHeader* game, RunObjectMultiPlatPtr object, const std::function<void(DarkEdif::Surface& target)>& draw)
 {
 	// Asked for each time, because Fusion makes a new surface when the frame starts again
-	cSurface* const shown = WinGetSurface(static_cast<int>(reinterpret_cast<std::intptr_t>(Edif::SDK->mV->mvIdEditWin)));
+	cSurface* const shown = WinGetSurface(static_cast<int>(reinterpret_cast<std::intptr_t>(game->rhIdEditWin)));
 	if (!shown || !shown->IsValid())
 		return;
 	if (!frame || frame->surf != shown)
