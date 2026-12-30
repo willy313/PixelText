@@ -1,0 +1,134 @@
+#include "helpers.h"
+
+static Project exampleProject()
+{
+	Project project;
+	AreaSettings dialog;
+	dialog.name = "dialog";
+	dialog.x = -5, dialog.y = 7, dialog.width = 300, dialog.height = 80;
+	dialog.fit = Fit::GrowTaller;
+	dialog.visibleAtStart = false;
+	dialog.defaultText = "漢字\nand [size=2]more";
+	dialog.letterByLetter = false;
+	dialog.typingSpeed = 150;
+	dialog.endPagesAtSentences = false;
+	dialog.transition = Transition::Scroll;
+	dialog.waitingSymbol = "▼";
+	dialog.font = "Blocks", dialog.rubyFont = "Small blocks";
+	dialog.textSize = 250, dialog.textColor = 0x123456;
+	dialog.horizontal = Align::Middle, dialog.vertical = Align::End;
+	dialog.lineSpacing = -2, dialog.padding = 9;
+	dialog.outline = true, dialog.outlineColor = 0xABCDEF;
+	dialog.shadowColor = 0x010203, dialog.shadowX = -1, dialog.shadowY = 2;
+	project.areas.push_back(dialog);
+	project.fonts.add(blocks());
+	project.fonts.add(smallBlocks());
+	return project;
+}
+
+TEST("Everything that is saved can be read back")
+{
+	const Project project = exampleProject();
+	std::string error;
+	const auto copy = readProject(saveProject(project), error);
+	CHECK(copy != nullptr);
+	CHECK(copy->areas == project.areas);
+	CHECK_EQUAL(copy->fonts.all().size(), 2u);
+	CHECK(copy->fonts.find("blocks") && copy->fonts.find("blocks")->file() == blocks()->file());
+}
+
+TEST("The saved format of version 1 stays readable")
+{
+	// The settings of a new text area as version 1 saved them. Never change this text: projects of users look like this.
+	const std::string_view saved(
+		"PXTX\x01\x00" "\x01\x00\x00\x00" "\x54\x00\x00\x00"
+		"\x04\x00\x00\x00main" "\x00\x00\x00\x00" "\x00\x00\x00\x00" "\xC8\x00\x00\x00" "\x3C\x00\x00\x00" "\x00" "\x01"
+		"\x00\x00\x00\x00" "\x01" "\xC8\x00\x00\x00" "\x01" "\x00" "\x00\x00\x00\x00"
+		"\x00\x00\x00\x00" "\x00\x00\x00\x00" "\x64\x00\x00\x00" "\xFF\xFF\xFF\x00" "\x00" "\x00" "\x00\x00\x00\x00" "\x00\x00\x00\x00"
+		"\x00" "\x00\x00\x00\x00" "\x00\x00\x00\x00" "\x00\x00\x00\x00" "\x00\x00\x00\x00"
+		"\x00\x00\x00\x00", 102);
+	CHECK(saveProject(Project{}) == saved);
+	std::string error;
+	const auto project = readProject(saved, error);
+	CHECK(project && project->areas == Project{}.areas);
+}
+
+TEST("Data from a version with fewer or more settings can be read")
+{
+	std::string data = saveProject(Project{});
+	std::string shorter = data;                       // without the shadow offsets, the last two settings
+	shorter.erase(shorter.size() - 12, 8);
+	shorter[10] = static_cast<char>(shorter[10] - 8);
+	std::string longer = data;                        // with one setting that this version does not know
+	longer.insert(longer.size() - 4, "\x07\x00\x00\x00", 4);
+	longer[10] = static_cast<char>(longer[10] + 4);
+	std::string error;
+	for (const std::string& other : { shorter, longer })
+	{
+		const auto project = readProject(other, error);
+		CHECK(project && project->areas == Project{}.areas);
+	}
+}
+
+TEST("Damaged data is refused, wherever it is damaged")
+{
+	const std::string data = saveProject(exampleProject());
+	std::string error;
+	CHECK(!readProject("", error));
+	CHECK(!readProject(std::string_view("PXTX\xFF\x00", 6), error));
+	CHECK(error.find("newer version") != std::string::npos);
+	for (std::size_t size = 0; size < data.size(); size = size < 600 ? size + 1 : size + 997)
+		CHECK(!readProject(std::string_view(data).substr(0, size), error));
+	for (std::size_t i = 0; i < 600; ++i)             // must not crash, whatever it reads
+	{
+		std::string damaged = data;
+		damaged[i] = static_cast<char>(damaged[i] ^ 0x81);
+		(void)readProject(damaged, error);
+	}
+}
+
+TEST("A damaged font file is refused")
+{
+	const std::string& file = Font::builtIn()->file();
+	std::string error;
+	CHECK(!Font::read("GIF89a", error));
+	CHECK_EQUAL(error, "This is not a .pixelfont file. Make one with the font tool.");
+	for (std::size_t size = 4; size < file.size(); ++size)
+		CHECK(!Font::read(file.substr(0, size), error));
+	CHECK_EQUAL(error, "This .pixelfont file is damaged. Export it again with the font tool.");
+	for (std::size_t i = 0; i < file.size(); ++i)     // must not crash, whatever it reads
+	{
+		std::string damaged = file;
+		damaged[i] = static_cast<char>(damaged[i] ^ 0x81);
+		if (const auto font = Font::read(damaged, error))
+			for (char32_t c = 0; c < 128; ++c)
+			{
+				const Glyph glyph = font->glyph(c);
+				(void)font->pixel(glyph, glyph.width - 1, glyph.height - 1);
+			}
+	}
+}
+
+TEST("The built-in font has all basic letters")
+{
+	const Font& font = *Font::builtIn();
+	for (char32_t c = U' '; c < 0x7F; ++c)
+		CHECK(!font.glyph(c).missing);
+	CHECK(!font.glyph(U'▼').missing);
+	CHECK(font.glyph(U'漢').missing);
+	CHECK_EQUAL(font.glyph(U'i').advance, 2);
+}
+
+TEST("Numbers that make no sense are brought back into range")
+{
+	AreaSettings settings;
+	settings.width = -5;
+	settings.textSize = 0;
+	settings.typingSpeed = -1;
+	settings.fit = static_cast<Fit>(9);
+	settings = withValidNumbers(settings);
+	CHECK_EQUAL(settings.width, 1);
+	CHECK_EQUAL(settings.textSize, 50);
+	CHECK_EQUAL(settings.typingSpeed, 0);
+	CHECK(settings.fit == Fit::GrowTaller);
+}
