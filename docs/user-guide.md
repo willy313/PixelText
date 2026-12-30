@@ -3,8 +3,8 @@
 ## Install
 
 1. Close Fusion.
-2. Unpack the download into your Fusion 2.5+ folder, so that the folders `Extensions` and `Data` are merged with the ones
-   that are there.
+2. Unpack the download. Copy its folders `Extensions` and `Data` into your Fusion 2.5+ folder, so that they are merged with
+   the ones that are there.
 3. Start Fusion. The object is in *Insert > New object* under the name **Pixel Text**.
 
 ## Your first text
@@ -16,9 +16,13 @@
 An object can hold as many **text areas** as you like: a dialog, a menu, the name of a place. Each has its own name, size and
 look. Events use the name.
 
+The dashed rectangles in the frame editor show where the text areas are and how wide their lines can be. They are never
+drawn in the game, and they do not limit where text can appear: events can put a text area anywhere on the screen.
+
 ## Your own font
 
-1. Open the font tool: the file `font_tool/index.html` of this project, in your browser. Your font is not uploaded anywhere.
+1. Open the font tool: the file `index.html` in the folder `Font tool` of the download. It opens in your browser. Your font
+   is not uploaded anywhere.
 2. Drag a `.ttf` or `.otf` pixel font onto the page and click **Export**. You get a `.pixelfont` file.
 3. In the Text area window, click **Add...** under *Fonts in this object*, and choose the file.
 4. Choose the font under **Font**.

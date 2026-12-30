@@ -7,7 +7,8 @@ letter by letter, with pages and moving letters, and menus and signs that need n
 - **Tags** in the text change colors, sizes and speed, let letters wave and shake, and raise events.
 - Works with every script that is written from left to right without joining letters, including Japanese, with small ruby
   text above kanji.
-- Fonts are made from `.ttf` and `.otf` pixel fonts with the **font tool**, a web page in the folder `font_tool`.
+- Fonts are made from `.ttf` and `.otf` pixel fonts with the **font tool**, a web page that is part of the download
+  (`font_tool` in this project).
 
 **State:** first version, in test. The Windows version builds and passes its tests, but has not been tried in many games.
 
@@ -24,6 +25,8 @@ letter by letter, with pages and moving letters, and menus and signs that need n
 Open the newest green run under [Actions](../../actions/workflows/build.yml) and download **Pixel Text for Fusion** at the
 bottom of the page. You have to be signed in to GitHub. How to install it is in the [user guide](docs/user-guide.md#install).
 
-## Parts from others
+## License
 
-See [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+Pixel Text's own code is in the public domain ([LICENSE](LICENSE)): use it for anything, without credit. The parts from others
+have their own licenses, in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). Include that file when you distribute the
+extension.

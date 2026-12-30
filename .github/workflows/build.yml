@@ -58,9 +58,11 @@ jobs:
           for name in CreateRunObject HandleRunObject DisplayRunObject GetRunObjectCollisionMask; do
             objdump -p "sdk/MFX/Data/Runtime/Unicode/Pixel Text.mfx" | grep "$name"
           done
-      - name: Add the guide and the licenses
-        shell: pwsh
-        run: Copy-Item docs/user-guide.md, THIRD_PARTY_NOTICES.txt sdk/MFX
+      - name: Add the font tool, the guide and the licenses
+        shell: bash
+        run: |
+          cp docs/user-guide.md LICENSE THIRD_PARTY_NOTICES.txt sdk/MFX
+          cp -r font_tool "sdk/MFX/Font tool"
       - uses: actions/upload-artifact@v4
         with:
           name: Pixel Text for Fusion
