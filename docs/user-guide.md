@@ -29,6 +29,10 @@ big font in one object.
 **Check the license of a font before you use it.** Many free fonts ask you to name their author, for example in the credits
 of your game.
 
+A good font to start with is [Silver](https://poppyworks.itch.io/silver) by Poppy Works, which also has Japanese, Chinese and
+Korean letters. It is not part of this download. Its page names the license Creative Commons Attribution 4.0, so credit Poppy
+Works in your game, and asks larger productions to get in touch first. Read the page before you use the font: terms can change.
+
 ## Tags
 
 | Tag | What it does |
