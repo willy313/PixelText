@@ -244,9 +244,7 @@ void AreaWindow::makeField(const Field& field, Place place)
 	const int id = FirstField + static_cast<int>(fields.size());
 	HWND label = nullptr;
 	if (*field.label && field.kind != Field::Check)
-	{
 		label = make(0, L"STATIC", field.label, SS_NOTIFY | SS_CENTERIMAGE, { place.x - labelWidth, place.y, labelWidth, controlHeight }, field.help);
-	}
 	HWND made = nullptr;
 	switch (field.kind)
 	{
@@ -700,7 +698,16 @@ INT_PTR CALLBACK AreaWindow::receive(HWND window, UINT message, WPARAM wParam, L
 		reinterpret_cast<AreaWindow*>(lParam)->window = window;
 	}
 	auto* const self = reinterpret_cast<AreaWindow*>(GetWindowLongPtrW(window, DWLP_USER));
-	return self && self->onMessage(message, wParam, lParam);
+	try
+	{
+		return self && self->onMessage(message, wParam, lParam);
+	}
+	catch (const std::exception& error)     // never into Fusion: that could close it, with the user's unsaved work
+	{
+		EndDialog(window, IDCANCEL);
+		MessageBoxA(window, error.what(), "Pixel Text: the window had to be closed", MB_OK | MB_ICONERROR);
+		return false;
+	}
 }
 
 // ---- Opening ----

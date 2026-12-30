@@ -48,6 +48,19 @@ jobs:
             msbuild "$sdk/DarkEdif/Pixel Text/Pixel Text.Windows.vcxproj" /m /v:minimal /p:Configuration="$version" /p:Platform=Win32 /p:SolutionDir="$sdk\"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+      - name: Check that Fusion finds our functions
+        shell: bash
+        run: |
+          find sdk/MFX -type f -size +0 -exec ls -l {} +
+          for name in CreateObject EditorDisplay GetObjectRect EditObject; do
+            objdump -p "sdk/MFX/Extensions/Unicode/Pixel Text.mfx" | grep "$name"
+          done
+          for name in CreateRunObject HandleRunObject DisplayRunObject GetRunObjectCollisionMask; do
+            objdump -p "sdk/MFX/Data/Runtime/Unicode/Pixel Text.mfx" | grep "$name"
+          done
+      - name: Add the guide and the licenses
+        shell: pwsh
+        run: Copy-Item docs/user-guide.md, THIRD_PARTY_NOTICES.txt sdk/MFX
       - uses: actions/upload-artifact@v4
         with:
           name: Pixel Text for Fusion
