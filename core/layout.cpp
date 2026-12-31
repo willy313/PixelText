@@ -5,13 +5,6 @@
 namespace pixeltext
 {
 
-int floorDivide(std::int64_t value, int divisor)
-{
-	return static_cast<int>(value >= 0 ? value / divisor : -((-value + divisor - 1) / divisor));
-}
-
-int ceilDivide(std::int64_t value, int divisor) { return -floorDivide(-value, divisor); }
-
 int Layout::pageWith(int character) const
 {
 	const auto after = std::upper_bound(pages.begin(), pages.end(), character,
@@ -33,6 +26,7 @@ public:
 	Layout build()
 	{
 		layout.placed.assign(text.characters.size(), false);
+		findPictures();
 		do
 			addPage();
 		while (next < count());
@@ -51,6 +45,23 @@ private:
 		return size > 0 ? size : options.size;
 	}
 
+	const Picture* picture(int index) const
+	{
+		const int number = text.characters[index].picture;
+		return number >= 0 ? layout.pictures[number].get() : nullptr;
+	}
+	Glyph glyph(int index) const { return picture(index) ? asGlyph(*picture(index), *options.font) : options.font->glyph(code(index)); }
+
+	void findPictures()
+	{
+		for (const PictureTag& tag : text.pictures)
+		{
+			layout.pictures.push_back(options.kit ? options.kit->picture(tag) : nullptr);
+			if (options.kit && !layout.pictures.back())
+				warn(options.kit->whyMissing(tag));
+		}
+	}
+
 	// ---- Blocks: a single character, or a ruby group, which never splits ----
 
 	int blockEnd(int begin) const
@@ -65,7 +76,7 @@ private:
 	{
 		std::int64_t width = 0;
 		for (int i = begin; i < end; ++i)
-			width += static_cast<std::int64_t>(options.font->glyph(code(i)).advance) * sizeOf(i);
+			width += static_cast<std::int64_t>(glyph(i).advance) * sizeOf(i);
 		return width;
 	}
 	std::int64_t rubyWidth(int begin) const
@@ -129,6 +140,14 @@ private:
 			above = std::max(above, static_cast<std::int64_t>(options.font->ascent) * size);
 			below = std::max(below, static_cast<std::int64_t>(options.font->lineHeight - options.font->ascent) * size);
 		};
+		// Large letters and pictures only take the room that they fill, or the lines would be far apart
+		const auto makeRoomForInk = [&](const Glyph& glyph, int size)
+		{
+			if (glyph.height == 0)
+				return;
+			above = std::max(above, static_cast<std::int64_t>(options.font->ascent - glyph.offsetY) * size);
+			below = std::max(below, static_cast<std::int64_t>(glyph.offsetY + glyph.height - options.font->ascent) * size);
+		};
 		for (int block = begin; block < end;)
 		{
 			const int after = std::min(blockEnd(block), end);
@@ -136,9 +155,13 @@ private:
 			std::int64_t x = pen + (width - base) / 2;
 			for (int i = block; i < after; ++i)
 			{
-				layout.letters.push_back({ code(i), i, sizeOf(i), toPixels(x), 0 });
-				x += static_cast<std::int64_t>(options.font->glyph(code(i)).advance) * sizeOf(i);
-				makeRoom(sizeOf(i));
+				const Glyph letter = glyph(i);
+				const int size = sizeOf(i);
+				layout.letters.push_back({ code(i), i, size, toPixels(x), 0, picture(i) });
+				x += static_cast<std::int64_t>(letter.advance) * size;
+				makeRoom(std::min(size, options.size));
+				if (size > options.size || picture(i))
+					makeRoomForInk(letter, size);
 			}
 			if (ruby > 0)
 				above = std::max(above, placeRuby(block, pen + (width - ruby) / 2));
@@ -146,7 +169,7 @@ private:
 			block = after;
 		}
 		if (begin == end)   // an empty line is as high as a letter would be there
-			makeRoom(begin < count() ? sizeOf(begin) : options.size);
+			makeRoom(begin < count() ? std::min(sizeOf(begin), options.size) : options.size);
 
 		line.letters.end = static_cast<int>(layout.letters.size());
 		line.rubyLetters.end = static_cast<int>(layout.rubyLetters.size());
@@ -166,7 +189,7 @@ private:
 		const int baseline = -toPixels(letterTop + static_cast<std::int64_t>(font.lineHeight - font.ascent) * size);
 		for (char32_t letter : text.rubies[text.characters[block].ruby])
 		{
-			layout.rubyLetters.push_back({ letter, block, size, toPixels(x), baseline });
+			layout.rubyLetters.push_back({ letter, block, size, toPixels(x), baseline, nullptr });
 			x += static_cast<std::int64_t>(font.glyph(letter).advance) * size;
 		}
 		return letterTop + static_cast<std::int64_t>(font.lineHeight) * size;
@@ -280,7 +303,7 @@ private:
 
 	bool sentenceEndsBefore(int index) const
 	{
-		if (index < count() && (isClosingMark(code(index)) || endsSentence(code(index)) || endsSentenceAlone(code(index))))
+		if (index < count() && (isClosingMark(code(index)) || endsSentence(code(index)) || endsSentenceAlone(code(index)) || code(index) == noBreakSpace))
 			return false;   // these still belong to the sentence
 		int last = index - 1;
 		while (last > 0 && isClosingMark(code(last)))
@@ -299,7 +322,7 @@ private:
 		next = afterBreak > next ? afterBreak : i;
 	}
 
-	void warn(const char* message)
+	void warn(const std::string& message)
 	{
 		if (std::find(layout.warnings.begin(), layout.warnings.end(), message) == layout.warnings.end())
 			layout.warnings.push_back(message);

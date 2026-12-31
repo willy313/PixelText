@@ -69,6 +69,20 @@ TEST("Marks remember their place")
 	CHECK(text.marks[2].kind == Mark::Call && text.marks[2].name == "sound:door [1");
 }
 
+TEST("Icons, buttons and spaces without a line break")
+{
+	const TaggedText text = parseTags("a[icon=Big coin][space][button=jump]");
+	CHECK(text.warnings.empty());
+	CHECK_EQUAL(text.characters.size(), 4u);
+	CHECK(text.characters[1].code == pictureCode && text.characters[2].code == noBreakSpace);
+	CHECK_EQUAL(text.characters[0].picture, -1);
+	CHECK_EQUAL(text.characters[1].picture, 0);
+	CHECK_EQUAL(text.characters[3].picture, 1);
+	CHECK(text.pictures[0].kind == PictureTag::Icon && text.pictures[1].kind == PictureTag::Button);
+	CHECK_EQUAL(text.pictures[0].name + "," + text.pictures[1].name, "Big coin,jump");
+	CHECK_EQUAL(parseTags("[icon=][icon][button=]").warnings.size(), 3u);
+}
+
 TEST("Ruby groups")
 {
 	const TaggedText text = parseTags("あ[ruby=かんじ]漢字[/ruby]い");

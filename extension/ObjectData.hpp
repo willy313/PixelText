@@ -5,7 +5,7 @@
 // properties in menus.py. Settings that are added later go into the block, which has a version of its own (core/settings.h).
 #pragma once
 #include "Common.hpp"
-#include "core/settings.h"
+#include "core/saved_data.h"
 
 std::string_view savedBlock(const EDITDATA* edPtr);   // empty: a new object, or damaged data
 

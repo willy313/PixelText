@@ -2,6 +2,7 @@
 // menu, and what its list of text areas does. The window itself is in windows/AreaWindow.cpp.
 #pragma once
 #include "core/settings.h"
+#include <functional>
 #include <variant>
 
 namespace pixeltext
@@ -33,7 +34,7 @@ struct FieldGroup
 	const char* title;
 	std::vector<Field> fields;
 };
-extern const FieldGroup textAreasGroup, textGroup, typingAndPagesGroup, positionAndSizeGroup, styleGroup;
+extern const FieldGroup textGroup, typingAndPagesGroup, positionAndSizeGroup, styleGroup;
 
 // An entry of the Insert tag menu
 struct Tag
@@ -41,14 +42,14 @@ struct Tag
 	const char* name = "";                  // empty: a line between entries
 	const char* start = "";                 // goes before the selected words
 	const char* end = "";                   // goes after them
-	bool hasColor = false;                  // the user chooses the color first
+	enum Choice { None, AColor, AButton, AnIcon } choice = None;   // what the user chooses first
 };
 extern const std::vector<Tag> tagMenu;
 
 // ---- The list of text areas ----
 
 // The name, or when it is taken the next one that is free: menu1, menu2, menu3
-std::string freeName(const std::vector<AreaSettings>& areas, std::string name);
+std::string freeName(std::string name, const std::function<bool(const std::string& name)>& isTaken);
 AreaSettings newArea(const std::vector<AreaSettings>& areas);       // stands below the last one
 AreaSettings copyBelow(const AreaSettings& original, const std::vector<AreaSettings>& areas);
 

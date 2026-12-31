@@ -1,5 +1,5 @@
-// The actions, in the order of the menu, first those that do more than change a setting. An action on a text area that does not exist does nothing, and is reported in
-// the debugger (AreaList::find).
+// The actions, in the order of the menu, first those that do more than change a setting. An action on a text area that does
+// not exist does nothing, and is reported in the debugger (AreaList::find).
 #include "Common.hpp"
 #include "core/unicode.h"
 #include <cmath>
@@ -198,6 +198,15 @@ void Extension::SetShadow(const TCHAR* area, int color, int offsetX, int offsetY
 	});
 }
 
+// ---- Buttons ----
+
+void Extension::SetController(const TCHAR* controller) { areas.setController(utf8(controller)); }
+void Extension::SetButton(const TCHAR* button, const TCHAR* controller, const TCHAR* picture)
+{
+	areas.setButton(utf8(button), utf8(controller), utf8(picture));
+}
+void Extension::ResetButtons() { areas.resetButtons(); }
+
 // ---- Fonts ----
 
 // "C:\Game\Silver.pixelfont" gives "Silver"
@@ -214,7 +223,7 @@ std::string Extension::useFont(const TCHAR* fontOrFile)
 {
 	const std::string wanted = utf8(fontOrFile);
 	for (const std::string& name : { wanted, nameInPath(wanted) })
-		if (name.empty() || areas.fonts.find(name))
+		if (name.empty() || areas.hasFont(name))
 			return name;
 
 	static std::map<std::string, std::shared_ptr<const Font>> fontsFromFiles;   // null: the file could not be read
@@ -229,6 +238,6 @@ std::string Extension::useFont(const TCHAR* fontOrFile)
 	}
 	if (!entry->second)
 		return wanted;
-	areas.fonts.add(entry->second);
+	areas.addFont(entry->second);
 	return entry->second->name;
 }

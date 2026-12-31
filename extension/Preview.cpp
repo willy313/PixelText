@@ -1,5 +1,4 @@
 #include "Preview.hpp"
-#include "core/layout.h"
 
 namespace pixeltext
 {
@@ -29,14 +28,14 @@ static void drawDashedFrame(Image& image, const Rect& area)
 				image.at(x, y) = (x - area.left + y - area.top) / 4 % 2 ? 0xFFFFFFFF : 0xFF1F5FBF;
 }
 
-void Preview::show(const AreaSettings& settings, const FontList& fonts)
+void Preview::show(const AreaSettings& settings, const Kit& kit)
 {
 	AreaSettings area = settings;
 	area.x = area.y = 0;
 	area.shownAtStart = true;
 	if (area.name != project.areas.front().name)
 		dragged = {};
-	project = { { area }, fonts };
+	project = { { area }, kit };
 	stop();
 }
 

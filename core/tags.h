@@ -9,6 +9,7 @@ namespace pixeltext
 
 constexpr int smallestSize = 50, largestSize = 3200;   // text sizes are stored in hundredths: 150 is size 1.5
 constexpr char32_t pageEnd = U'\f';                    // stands for a [page] tag among the characters
+constexpr char32_t pictureCode = 0xFFFF;               // stands for a picture. No font has it, so a missing one is a hollow box
 
 // What the tags around a character say. The first values mean: as the text area is set.
 struct Style
@@ -22,9 +23,17 @@ struct Style
 
 struct Character
 {
-	char32_t code;                          // a letter, a space, '\n' or pageEnd
+	char32_t code;                          // a letter, a space, '\n' pageEnd or pictureCode
 	int style;                              // index in TaggedText::styles
 	int ruby;                               // index in TaggedText::rubies, or -1
+	int picture;                            // index in TaggedText::pictures, or -1
+};
+
+// A tag that shows a picture: [icon=coin] or [button=jump]
+struct PictureTag
+{
+	enum Kind { Icon, Button } kind;
+	std::string name;
 };
 
 // A tag that does something when the text gets to it.
@@ -41,6 +50,7 @@ struct TaggedText
 	std::vector<Character> characters;
 	std::vector<Style> styles{ Style{} };
 	std::vector<std::u32string> rubies;     // the small text of each ruby group
+	std::vector<PictureTag> pictures;       // in the order they stand in the text
 	std::vector<Mark> marks;                // in the order they stand in the text
 	std::vector<std::string> warnings;      // tags that were not understood
 };

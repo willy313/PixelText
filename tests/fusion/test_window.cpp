@@ -3,7 +3,7 @@
 #include "../../extension/Preview.hpp"
 #include "../helpers.h"
 
-static const FieldGroup* const allGroups[] = { &textAreasGroup, &textGroup, &typingAndPagesGroup, &positionAndSizeGroup, &styleGroup };
+static const FieldGroup* const allGroups[] = { &textGroup, &typingAndPagesGroup, &positionAndSizeGroup, &styleGroup };
 
 static const Field& fieldNamed(std::string_view label)
 {
@@ -85,9 +85,10 @@ TEST("Copies get the next free name and stand below the original")
 	areas.push_back(copyBelow(areas[0], areas));
 	areas.push_back(copyBelow(areas[0], areas));
 	CHECK_EQUAL(areas[1].name + " " + areas[2].name + " " + std::to_string(areas[1].y), "menu2 menu3 25");
-	CHECK_EQUAL(freeName(areas, "main"), "main");
-	CHECK_EQUAL(freeName({ AreaSettings{} }, "MAIN"), "MAIN2");
-	CHECK_EQUAL(freeName(areas, "123456789"), "123456789");
+	const auto isTaken = [](const std::string& name) { return name == "MAIN" || name == "MAIN2"; };
+	CHECK_EQUAL(freeName("main", isTaken), "main");
+	CHECK_EQUAL(freeName("MAIN", isTaken), "MAIN3");
+	CHECK_EQUAL(freeName("123456789", isTaken), "123456789");
 }
 
 TEST("Names must not be empty or used twice")
@@ -124,7 +125,7 @@ TEST("The preview enlarges, shrinks and moves the text area")
 	// 100 by 30 pixels, with letters of 18 pixels and a gap of 2
 	Project project = Stage::project([](AreaSettings& settings) { settings.x = 500; settings.textSize = 200; settings.text = "AAA"; });
 	Preview preview;
-	preview.show(project.areas[0], project.fonts);
+	preview.show(project.areas[0], project.kit);
 	CHECK_EQUAL(whitePixels(preview.draw(320, 100)), "10,5: 54");      // fits three times
 	CHECK_EQUAL(whitePixels(preview.draw(120, 40)), "10,5: 18");
 	CHECK_EQUAL(whitePixels(preview.draw(60, 20)), "5,2: 9");          // half as large
@@ -138,7 +139,7 @@ TEST("The preview plays the text until it ends, and is empty when there is no te
 {
 	Project project = Stage::project([](AreaSettings& settings) { settings.text = "A[page][size=2]B"; settings.typingSpeed = 0; });
 	Preview preview;
-	preview.show(project.areas[0], project.fonts);
+	preview.show(project.areas[0], project.kit);
 	CHECK(!preview.isPlaying());
 	preview.play();
 	for (int i = 0; i < 100; ++i)
@@ -154,6 +155,6 @@ TEST("The preview plays the text until it ends, and is empty when there is no te
 	CHECK_EQUAL(whitePixels(preview.draw(100, 30)), "0,0: 9");
 
 	project.areas[0].text.clear();
-	preview.show(project.areas[0], project.fonts);
+	preview.show(project.areas[0], project.kit);
 	CHECK_EQUAL(whitePixels(preview.draw(100, 30)), "none");
 }

@@ -4,9 +4,9 @@
 
 | Folder | Content |
 | --- | --- |
-| `core/` | Everything that is not about Fusion: tags, lines, pages, typing, drawing, saving. Read it in this order: `tags`, `layout`, `playback`, `painter`, `text_area`, `area_list` |
+| `core/` | Everything that is not about Fusion: tags, pictures, lines, pages, typing, drawing, saving. Read it in this order: `tags`, `kit` (fonts, icons and buttons), `layout`, `playback`, `painter`, `text_area`, `area_list`, `saved_data` |
 | `extension/` | The Fusion object. `menus.py` is the one list of all actions, conditions and expressions. `Platform.hpp` is all that a new platform has to provide |
-| `extension/windows/` | The Windows versions of `Platform.hpp` and of the Text areas window |
+| `extension/windows/` | The Windows versions of `Platform.hpp` and of the three windows of the editor. `Window.hpp` is what they share. What they do without Windows is in `AreaFields`, `KitEditing` and `Preview` |
 | `font_tool/` | The web page that makes `.pixelfont` files |
 | `tests/` | Tests. `tests/fusion/` has a small stand-in for the SDK, so that events and drawing are tested without Fusion |
 | `tools/` | Programs that help while working on it |
@@ -18,7 +18,7 @@
 make -j test          # all tests
 make -j test-safe     # the same with checks for memory errors
 make preview          # draws a text into a picture, see tools/preview.cpp
-make window           # the Text areas window as a Windows program (needs MinGW)
+make windows          # the windows of the editor as a Windows program, see tools/windows.cpp (needs MinGW)
 ```
 
 ## The extension
@@ -47,13 +47,13 @@ Unicode* (for built games). The files are in `sdk/MFX`.
 
 ## Adding a setting to text areas
 
-1. Add it to `AreaSettings` (`core/settings.h`), and **at the end** of the list in `forEachSetting` (`core/settings.cpp`).
+1. Add it to `AreaSettings` (`core/settings.h`), and **at the end** of the list in `forEachSetting` (`core/saved_data.cpp`).
    Older projects then still load.
 2. Add a field to the window's table in `extension/AreaFields.cpp`, and an action to `extension/menus.py`.
 
 ## Two things that must not change
 
-Text areas and fonts are saved behind the object's own data (`extension/ObjectData.hpp`). DarkEdif makes that data anew, and
+Text areas, fonts, icons and buttons are saved behind the object's own data (`extension/ObjectData.hpp`). DarkEdif makes that data anew, and
 would lose them, when one of these changes:
 
 - `Extension::Version`, which therefore stays 1.

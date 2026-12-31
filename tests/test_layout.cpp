@@ -134,9 +134,41 @@ TEST("Letters of different sizes share a baseline")
 	CHECK_EQUAL(layout.letters[1].baseline, 16);
 	CHECK_EQUAL(layout.letters[1].x, 10);
 	CHECK_EQUAL(layout.lines[0].width, 30);
-	CHECK_EQUAL(layout.lines[0].height, 20);
-	CHECK_EQUAL(layout.lines[1].top, 23);
-	CHECK_EQUAL(layout.pages[0].height, 33);
+	CHECK_EQUAL(layout.lines[0].height, 18);              // the large letter has no ink below the baseline
+	CHECK_EQUAL(layout.lines[1].top, 21);
+	CHECK_EQUAL(layout.pages[0].height, 31);
+}
+
+TEST("Large letters take only the room that they fill")
+{
+	std::string error;
+	const auto font = Font::read(makeFontFile("Low", 10, 10, 8, { { U' ', {}, 0, 4 }, { U'.', { "#" }, 7, 2 }, { U'g', { "#", "#", "#" }, 6, 2 } }), error);
+	const auto line = [&](std::string_view tagged, int size)
+	{
+		LayoutOptions options;
+		options.font = font.get();
+		options.size = size;
+		const Layout layout = layOut(parseTags(tagged), options);
+		return std::to_string(layout.lines[0].height) + ", baseline " + std::to_string(layout.letters[0].baseline);
+	};
+	CHECK_EQUAL(line(".", 100), "10, baseline 8");
+	CHECK_EQUAL(line(".[size=3].[/size]", 100), "10, baseline 8");
+	CHECK_EQUAL(line(".[size=3]g[/size]", 100), "11, baseline 8");      // 3 pixels below the baseline
+	CHECK_EQUAL(line(".[size=9]g[/size]", 100), "27, baseline 18");
+	CHECK_EQUAL(line(".[size=9] [/size]", 100), "10, baseline 8");
+	CHECK_EQUAL(line(".[size=1]g[/size]", 200), "20, baseline 16");     // a smaller one changes nothing
+}
+
+TEST("A space without a line break")
+{
+	CHECK_EQUAL(laidOut("aa Dr.[space]Bo", 8), "aa/Dr.\u00A0Bo");
+	CHECK_EQUAL(laidOut("aa[space][space]b\n[space]c", 8), "aa\u00A0\u00A0b/\u00A0c");
+	CHECK_EQUAL(laidOut("aaaa [space]bbbb", 5), "aaaa/\u00A0bbbb");       // kept at the start of a line
+	CHECK_EQUAL(laidOut("漢\u00A0漢字", 2), "漢\u00A0/漢字");
+	CHECK_EQUAL(laidOut("Go to Dr. Bo now", 14, 1, true), "Go to Dr.|Bo now");
+	CHECK_EQUAL(laidOut("Go to Dr.[space]Bo now", 14, 1, true), "Go to Dr.\u00A0Bo|now");   // no sentence ends there
+	CHECK_EQUAL(Font::builtIn()->glyph(noBreakSpace).advance, Font::builtIn()->glyph(U' ').advance);
+	CHECK(!Font::builtIn()->glyph(noBreakSpace).missing);
 }
 
 TEST("Letters of size 1.5 and 0.75 stay evenly spaced")

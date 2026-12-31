@@ -49,30 +49,27 @@ bool hasShadow(const Settings& s) { return s.shadowX != 0 || s.shadowY != 0; }
 
 }
 
-const FieldGroup textAreasGroup{ "Text areas", {
-	field<&Settings::shownAtStart>(Field::Check, "Show at start", "Off: the selected text area is hidden until an event shows it or sets its text"),
-} };
-
 const FieldGroup textGroup{ "Text", {
+	field<&Settings::shownAtStart>(Field::Check, "Show at start", "Off: the selected text area is hidden until an event shows it or sets its text"),
 	field<&Settings::text>(Field::Lines, "",
 		"The text at the start of the frame. Good for menus and signs: they need no events. Empty = no text, until an event sets one."),
 } };
 
 const FieldGroup typingAndPagesGroup{ "Typing and pages", {
 	sized(field<&Settings::typingSpeed>(Field::Hundredths, "Typing speed", "0.5 = two letters per frame. The [speed] tag overrides it."),
-		28, "frames per letter (0 = all at once)", 180),
+		76, "frames per letter (0 = all at once)", 158),
 	sized(field<&Settings::pageScroll>(Field::Number, "Page scroll", "How long the text takes to move up to the next page", hasPages),
-		28, "frames (0 = the new page appears at once)", 180),
+		76, "frames (0 = the new page appears at once)", 158),
 	sized(field<&Settings::waitingSymbol>(Field::Text, "Waiting symbol",
 		"Optional. A character such as \xE2\x96\xBC, shown while the text is waiting for Continue. Empty = none.\r\n"
-		"Tags work, for example [wave=2,30]\xE2\x96\xBC[/wave]"), 28),
+		"Tags work, for example [wave=2,30]\xE2\x96\xBC[/wave]"), 76),
 	sized(field<&Settings::symbolPosition>(Field::Choice, "",
-		"Where the waiting symbol stands in the text area. When the text is in its way there, it stands after the text.",
-		hasSymbol, { "Bottom left", "Bottom center", "Bottom right", "After the text" }), 70, "offset X/Y", 40),
+		"Where the waiting symbol stands in the text area. Move it with its offset when the text is in its way.",
+		hasSymbol, { "Bottom left", "Bottom center", "Bottom right", "After the text" }), 62, "offset X/Y", 37),
 	sized(field<&Settings::symbolX>(Field::Number, "",
-		"Moves the waiting symbol to the right; negative = to the left. It can leave the text area, for example to stand on the edge of your own dialog box.", hasSymbol), 28),
+		"Moves the waiting symbol to the right; negative = to the left. It can leave the text area, for example to stand on the edge of your own dialog box.", hasSymbol), 27),
 	sized(field<&Settings::symbolY>(Field::Number, "",
-		"Moves the waiting symbol down; negative = up. It can leave the text area, for example to stand on the edge of your own dialog box.", hasSymbol), 28),
+		"Moves the waiting symbol down; negative = up. It can leave the text area, for example to stand on the edge of your own dialog box.", hasSymbol), 27),
 	field<&Settings::endPagesAtSentences>(Field::Check, "End pages at sentences",
 		"On: when the text needs several pages, a page may end early so that a new sentence starts on the next page.\r\n"
 		"Off: pages are filled.", isTypedOnPages),
@@ -117,13 +114,17 @@ const FieldGroup styleGroup{ "Style", {
 } };
 
 const std::vector<Tag> tagMenu{
-	{ "Color...", "[color=#FFD040]", "[/color]", true },
+	{ "Color...", "[color=#FFD040]", "[/color]", Tag::AColor },
 	{ "Size", "[size=2]", "[/size]" },
 	{ "Wave", "[wave=4,25]", "[/wave]" },
 	{ "Shake", "[shake=1,4]", "[/shake]" },
 	{ "Typing speed", "[speed=6]", "[/speed]" },
 	{ "Ruby", "[ruby=small text]", "[/ruby]" },
 	{},
+	{ "Button", "[button=", "]", Tag::AButton },
+	{ "Icon", "[icon=", "]", Tag::AnIcon },
+	{},
+	{ "Space without line break", "[space]" },
 	{ "Wait for Continue", "[wait]" },
 	{ "Wait 30 frames", "[wait=30]" },
 	{ "New page", "[page]" },
@@ -166,20 +167,26 @@ bool Field::setText(AreaSettings& settings, const std::string& text) const
 
 // ---- The list of text areas ----
 
-static bool isTaken(const std::vector<AreaSettings>& areas, const std::string& name)
-{
-	return std::any_of(areas.begin(), areas.end(), [&](const AreaSettings& area) { return sameName(area.name, name); });
-}
-
-std::string freeName(const std::vector<AreaSettings>& areas, std::string name)
+std::string freeName(std::string name, const std::function<bool(const std::string& name)>& isTaken)
 {
 	constexpr std::size_t mostDigits = 6;
 	const std::size_t length = name.find_last_not_of("0123456789") + 1;
 	const std::string number = name.size() - length <= mostDigits ? name.substr(length) : "";
 	const std::string start = name.substr(0, name.size() - number.size());
-	for (int next = number.empty() ? 2 : std::stoi(number) + 1; isTaken(areas, name); ++next)
+	for (int next = number.empty() ? 2 : std::stoi(number) + 1; isTaken(name); ++next)
 		name = start + std::to_string(next);
 	return name;
+}
+
+// Whether one of the first `count` text areas has this name
+static bool isTaken(const std::vector<AreaSettings>& areas, std::size_t count, const std::string& name)
+{
+	return std::any_of(areas.begin(), areas.begin() + static_cast<std::ptrdiff_t>(count), [&](const AreaSettings& area) { return sameName(area.name, name); });
+}
+
+static std::string freeName(const std::vector<AreaSettings>& areas, const std::string& name)
+{
+	return freeName(name, [&](const std::string& tried) { return isTaken(areas, areas.size(), tried); });
 }
 
 AreaSettings newArea(const std::vector<AreaSettings>& areas)
@@ -206,7 +213,7 @@ std::string findProblem(const std::vector<AreaSettings>& areas, std::size_t& ind
 		const std::string& name = areas[index].name;
 		if (name.find_first_not_of(' ') == std::string::npos)
 			return "This text area needs a name.";
-		if (isTaken({ areas.begin(), areas.begin() + static_cast<std::ptrdiff_t>(index) }, name))
+		if (isTaken(areas, index, name))
 			return "There are two text areas with the name \"" + name + "\".";
 	}
 	return {};

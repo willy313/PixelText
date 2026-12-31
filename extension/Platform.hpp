@@ -16,6 +16,7 @@ namespace platform
 
 pixeltext::Rect window(RunHeader* game);            // the part of the frame that the player sees, in frame positions
 pixeltext::Point mouse(RunHeader* game);            // in frame positions
+int framesPerSecond(RunHeader* game);               // the frame rate in the properties of the application
 bool followsFrame(RunObjectMultiPlatPtr object);    // Fusion's option "Follow the frame"
 
 // Fusion only draws objects that have a size and touch the window. This stretches the object's rectangle over the whole
@@ -33,11 +34,11 @@ bool readFile(RunHeader* game, const std::string& path, std::string& contents);
 
 // ---- Drawing ----
 
-// A picture that Fusion can draw
-class Picture
+// An image that Fusion can draw
+class ScreenImage
 {
 public:
-	Picture(RunHeader* game, const pixeltext::Image& image);
+	ScreenImage(RunHeader* game, const pixeltext::Image& image);
 	void draw(DarkEdif::Surface& target, int left, int top) const;   // what sticks out of the target is left out
 
 private:

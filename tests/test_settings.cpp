@@ -1,3 +1,4 @@
+#include "../core/saved_data.h"
 #include "helpers.h"
 
 static Project exampleProject()
@@ -22,8 +23,12 @@ static Project exampleProject()
 	dialog.outline = true, dialog.outlineColor = 0xABCDEF;
 	dialog.shadowColor = 0x010203, dialog.shadowX = -1, dialog.shadowY = 2;
 	project.areas.push_back(dialog);
-	project.fonts.add(blocks());
-	project.fonts.add(smallBlocks());
+	project.kit.fonts.add(blocks());
+	project.kit.fonts.add(smallBlocks());
+	project.kit.icons.add(square("coin", 5, 0xFFD040));
+	project.kit.icons.add(blinking("gem", 20));
+	project.kit.buttons = twoControllers();
+	project.kit.buttons.controller = "keyboard";
 	return project;
 }
 
@@ -34,8 +39,8 @@ TEST("Everything that is saved can be read back")
 	const auto copy = readProject(saveProject(project), error);
 	CHECK(copy != nullptr);
 	CHECK(copy->areas == project.areas);
-	CHECK_EQUAL(copy->fonts.all().size(), 2u);
-	CHECK(copy->fonts.find("blocks") && copy->fonts.find("blocks")->file() == blocks()->file());
+	CHECK_EQUAL(copy->kit.fonts.all().size(), 2u);
+	CHECK(copy->kit.fonts.find("blocks") && copy->kit.fonts.find("blocks")->file() == blocks()->file());
 }
 
 TEST("The saved format of version 2 stays readable")
@@ -52,10 +57,14 @@ TEST("The saved format of version 2 stays readable")
 	Project expected;
 	expected.areas[0].text = "A";
 	expected.areas[0].pageScroll = 7;
-	CHECK(saveProject(expected) == saved);
+	const std::string noIconsAndButtons(16, '\0');    // three empty lists, and no controller at the start
+	CHECK(saveProject(expected) == std::string(saved) + noIconsAndButtons);
 	std::string error;
-	const auto project = readProject(saved, error);
-	CHECK(project && project->areas == expected.areas);
+	for (const std::string& data : { std::string(saved), saveProject(expected) })   // the first versions ended after the fonts
+	{
+		const auto project = readProject(data, error);
+		CHECK(project && project->areas == expected.areas && project->kit.icons.all().empty());
+	}
 }
 
 TEST("Objects from the first test builds can still be read")
@@ -83,16 +92,46 @@ TEST("Data from a version with fewer or more settings can be read")
 {
 	std::string data = saveProject(Project{});
 	std::string shorter = data;                       // without the shadow offsets, the last two settings
-	shorter.erase(shorter.size() - 12, 8);
+	shorter.erase(shorter.size() - 28, 8);
 	shorter[10] = static_cast<char>(shorter[10] - 8);
 	std::string longer = data;                        // with one setting that this version does not know
-	longer.insert(longer.size() - 4, "\x07\x00\x00\x00", 4);
+	longer.insert(longer.size() - 20, "\x07\x00\x00\x00", 4);
 	longer[10] = static_cast<char>(longer[10] + 4);
 	std::string error;
 	for (const std::string& other : { shorter, longer })
 	{
 		const auto project = readProject(other, error);
 		CHECK(project && project->areas == Project{}.areas);
+	}
+}
+
+TEST("Icons and buttons are saved, in the object and in a file")
+{
+	const Kit kit = exampleProject().kit;
+	std::string error;
+	const auto project = readProject(saveProject(exampleProject()), error);
+	const auto file = readKit(saveKit(kit), error);
+	CHECK(project && file);
+	for (const Kit& copy : { project->kit, *file })
+	{
+		CHECK(copy.fonts.find("Blocks") && copy.icons.find("coin")->frames[0].image.pixels == kit.icons.find("coin")->frames[0].image.pixels);
+		CHECK_EQUAL(copy.icons.find("gem")->frames.size(), 2u);
+		CHECK_EQUAL(copy.icons.find("gem")->frames[1].duration, 20);
+		CHECK_EQUAL(copy.buttons.controller, "keyboard");
+		CHECK_EQUAL(copy.picture({ PictureTag::Button, "jump" })->name, "space");
+		CHECK(!copy.picture({ PictureTag::Button, "map" }));
+	}
+	CHECK(!readKit(saveProject(Project{}), error));
+	CHECK_EQUAL(error, "This is not a .pixelkit file. Make one with Export.");
+	const std::string data = saveKit(kit);
+	for (std::size_t size = data.size() - 200; size < data.size(); ++size)
+		CHECK(!readKit(std::string_view(data).substr(0, size), error));
+	CHECK_EQUAL(error, "This .pixelkit file is damaged. Export it again.");
+	for (std::size_t i = data.size() - 400; i < data.size(); ++i)      // must not crash, whatever it reads
+	{
+		std::string damaged = data;
+		damaged[i] = static_cast<char>(damaged[i] ^ 0x81);
+		(void)readKit(damaged, error);
 	}
 }
 

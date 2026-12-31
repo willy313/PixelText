@@ -62,6 +62,10 @@ public:
 	void SetOutline(const TCHAR* area, int on, int color);
 	void SetShadow(const TCHAR* area, int color, int offsetX, int offsetY);
 
+	void SetController(const TCHAR* controller);
+	void SetButton(const TCHAR* button, const TCHAR* controller, const TCHAR* picture);
+	void ResetButtons();
+
 	// ---- Conditions (Conditions.cpp) ----
 	bool IsShown(const TCHAR* area);
 
@@ -135,7 +139,7 @@ private:
 	{
 		unsigned looks = 0;                      // of the text area when the picture was made
 		pixeltext::Rect part;                    // of its drawnArea() that is in the picture
-		std::unique_ptr<platform::Picture> picture;
+		std::unique_ptr<platform::ScreenImage> picture;
 	};
 	std::vector<DrawnArea> drawn;                // in the order of the text areas
 	platform::Screen screen;

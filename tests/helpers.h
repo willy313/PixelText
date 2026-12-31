@@ -35,6 +35,37 @@ inline const std::shared_ptr<const Font>& smallBlocks()
 	return font;
 }
 
+// A square picture in one color, and an animated one that is red, then green
+inline std::shared_ptr<const Picture> square(std::string_view name, int size, std::uint32_t color)
+{
+	Image image(size, size);
+	std::fill(image.pixels.begin(), image.pixels.end(), 0xFF000000u | color);
+	return std::make_shared<Picture>(Picture{ std::string(name), { { image, 0 } } });
+}
+inline std::shared_ptr<const Picture> blinking(std::string_view name, int hundredthsOfASecond)
+{
+	Picture picture = *square(name, 6, 0xFF0000);
+	picture.frames.push_back(square("", 6, 0x00FF00)->frames.front());
+	for (Picture::Frame& frame : picture.frames)
+		frame.duration = hundredthsOfASecond;
+	return std::make_shared<Picture>(std::move(picture));
+}
+
+// "jump" is a on xbox and space on the keyboard, "map" has a picture only on xbox. The pictures have different sizes.
+inline ButtonTable twoControllers()
+{
+	ButtonTable table;
+	Controller& xbox = table.addController("xbox");
+	xbox.pictures.add(square("a", 8, 0x00FF00));
+	xbox.pictures.add(square("b", 12, 0xFF0000));
+	Controller& keyboard = table.addController("keyboard");
+	keyboard.pictures.add(square("space", 20, 0xFFFFFF));
+	keyboard.pictures.add(square("x", 10, 0xFFFFFF));
+	table.addButton("jump").pictures = { { "xbox", "a" }, { "keyboard", "space" } };
+	table.addButton("map").pictures = { { "xbox", "b" } };
+	return table;
+}
+
 // The lines of a layout: "first line/second line|next page"
 inline std::string describe(const TaggedText& text, const Layout& layout)
 {
@@ -47,7 +78,7 @@ inline std::string describe(const TaggedText& text, const Layout& layout)
 		{
 			result += i > page.lines.begin ? "/" : "";
 			for (int c = layout.lines[i].characters.begin; c < layout.lines[i].characters.end; ++c)
-				result += toUtf8(text.characters[c].code);
+				result += text.characters[c].picture >= 0 ? "*" : toUtf8(text.characters[c].code);
 		}
 	}
 	return result;
@@ -56,11 +87,13 @@ inline std::string describe(const TaggedText& text, const Layout& layout)
 // A text area with the block font: 10 letters wide and 3 lines high, typing one letter per frame
 struct Stage
 {
-	explicit Stage(std::function<void(AreaSettings&)> setUp = {}) : list(project(setUp)), area(*list.all().front()) {}
+	explicit Stage(std::function<void(AreaSettings&)> setUp = {}) : Stage(Kit{}, setUp) {}
+	Stage(const Kit& kit, const std::function<void(AreaSettings&)>& setUp) : list(project(setUp, kit)), area(*list.all().front()) {}
 
-	static Project project(const std::function<void(AreaSettings&)>& setUp)
+	static Project project(const std::function<void(AreaSettings&)>& setUp, const Kit& kit = {})
 	{
 		Project result;
+		result.kit = kit;
 		AreaSettings& settings = result.areas.front();
 		settings.width = 100;
 		settings.height = 30;
@@ -70,8 +103,8 @@ struct Stage
 		settings.font = "Blocks";
 		if (setUp)
 			setUp(settings);
-		result.fonts.add(blocks());
-		result.fonts.add(smallBlocks());
+		result.kit.fonts.add(blocks());
+		result.kit.fonts.add(smallBlocks());
 		return result;
 	}
 

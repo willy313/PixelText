@@ -2,7 +2,7 @@
 #   make -j test        all tests
 #   make -j test-safe   the same, but also finds memory and arithmetic errors (slower)
 #   make preview        a program that draws a text into a picture, see tools/preview.cpp
-#   make window         the Text areas window as a program for Windows, see tools/area_window.cpp (needs MinGW)
+#   make windows        the windows of the editor as a program for Windows, see tools/windows.cpp (needs MinGW)
 CXXFLAGS = -std=c++17 -Wall -Wextra -Werror $(gcc_only) $(mode)
 core := $(wildcard core/*.cpp)
 # Not extension/windows/, which needs Windows. tests/fusion/ has stand-ins for what it does.
@@ -31,10 +31,11 @@ preview: build/preview
 build/preview: build/fast/tools/preview.o $(core:%.cpp=build/fast/%.o)
 	$(CXX) $(CXXFLAGS) $^ -o $@
 
-window: build/area_window.exe
-build/area_window.exe: tools/area_window.cpp extension/windows/AreaWindow.cpp extension/AreaFields.cpp extension/Preview.cpp $(core)
+windows: build/windows.exe
+build/windows.exe: tools/windows.cpp $(filter-out %/Platform.cpp,$(wildcard extension/windows/*.cpp)) \
+		extension/AreaFields.cpp extension/KitEditing.cpp extension/Preview.cpp $(core)
 	@mkdir -p $(@D)
-	x86_64-w64-mingw32-g++ -std=c++17 -Wall -Wextra -O1 -static -I. $^ -o $@ -lcomctl32 -lcomdlg32 -lgdi32
+	x86_64-w64-mingw32-g++ -std=c++17 -Wall -Wextra -O1 -static -I. $^ -o $@ -lcomctl32 -lcomdlg32 -lgdi32 -lole32 -lwindowscodecs -luuid
 
 define compile
 	@mkdir -p $(@D)
@@ -46,5 +47,5 @@ build/safe/%.o: %.cpp
 	$(compile)
 -include $(sources:%.cpp=build/fast/%.d) $(sources:%.cpp=build/safe/%.d)
 
-.PHONY: test test-safe preview window
+.PHONY: test test-safe preview windows
 .SECONDARY:

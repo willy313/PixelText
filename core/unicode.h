@@ -13,7 +13,9 @@ std::string toUtf8(char32_t character);
 std::string lowerCase(std::string_view text);     // a-z only; other letters keep their case
 bool sameName(std::string_view a, std::string_view b);
 
-bool isSpace(char32_t c);
+constexpr char32_t noBreakSpace = U'\u00A0';      // looks like a space, but the text does not break there
+
+bool isSpace(char32_t c);                         // a space where a line may break
 bool isLineBreak(char32_t c);
 
 // Whether a line may end after `left` and go on with `right`.

@@ -61,10 +61,10 @@ Edit-File $editor '^\s*// do stuff\r?\n\s*return TRUE;\r?\n}\r?\n\*/' "`treturn 
 
 # ---- Two changes in the SDK itself ----
 
-# The button in the Properties panel. The SDK only knows buttons that add something to a list of properties.
+# The buttons in the Properties panel. The SDK only knows buttons that add something to a list of properties.
 $sdkCode = Join-Path $Sdk "DarkEdif/Lib/Shared"
-Edit-File "$sdkCode/DarkEdif.cpp" '^BOOL DarkEdif::DLL::DLL_EditProp\(' "bool editTextAreas(mv* mV, EDITDATA*& edPtr);`r`n`$0"
-Edit-File "$sdkCode/DarkEdif.cpp" 'return FALSE; // Not a prop set' 'return editTextAreas(mV, edPtr);'
+Edit-File "$sdkCode/DarkEdif.cpp" '^BOOL DarkEdif::DLL::DLL_EditProp\(' "bool editProperty(mv* mV, EDITDATA*& edPtr, const std::string& title);`r`n`$0"
+Edit-File "$sdkCode/DarkEdif.cpp" 'return FALSE; // Not a prop set' 'return editProperty(mV, edPtr, data->ReadPropName());'
 
 # Fusion asks for collision masks with flags that the SDK does not expect, and it would stop the game with an error
 Edit-File "$sdkCode/Edif.General.cpp" 'if \(\(flags & 1\) != flags\)\s*LOGF\(_T\("Unexpected flags passed to GetRunObjectCollisionMask[^\r\n]*' 'flags &= 1;'

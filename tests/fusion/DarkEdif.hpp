@@ -43,6 +43,7 @@ struct Surface
 struct RunHeader
 {
 	pixeltext::Rect window{ 0, 0, 320, 240 };
+	int framesPerSecond = 60;
 	pixeltext::Point mouse;                          // in the frame
 	DarkEdif::Surface screen{ pixeltext::Image(320, 240) };
 	std::map<std::string, std::string> files;

@@ -55,7 +55,7 @@ int main(int count, char** arguments)
 			return 1;
 		}
 		settings.font = settings.rubyFont = font->name;
-		project.fonts.add(font);
+		project.kit.fonts.add(font);
 	}
 	AreaList list(std::move(project));
 	TextArea& area = *list.all().front();

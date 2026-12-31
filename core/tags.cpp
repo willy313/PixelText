@@ -124,6 +124,8 @@ private:
 			addBreak(pageEnd);
 		else if (name == "wait")
 			addMark(Mark::Wait);
+		else if (name == "space")
+			addLetter(noBreakSpace);
 		else
 			return false;
 		return true;
@@ -135,6 +137,11 @@ private:
 		if (name == "call" && !value.empty())
 		{
 			addMark(Mark::Call).name = value;
+			return true;
+		}
+		if ((name == "icon" || name == "button") && !value.empty())
+		{
+			addPicture({ name == "icon" ? PictureTag::Icon : PictureTag::Button, value });
 			return true;
 		}
 		if (name == "wait" && readWhole(value, number))
@@ -222,7 +229,14 @@ private:
 	void add(char32_t code)
 	{
 		const int ruby = inRuby ? static_cast<int>(text.rubies.size()) - 1 : -1;
-		text.characters.push_back({ code, static_cast<int>(text.styles.size()) - 1, ruby });
+		text.characters.push_back({ code, static_cast<int>(text.styles.size()) - 1, ruby, -1 });
+	}
+
+	void addPicture(PictureTag tag)
+	{
+		add(pictureCode);
+		text.characters.back().picture = static_cast<int>(text.pictures.size());
+		text.pictures.push_back(std::move(tag));
 	}
 
 	Mark& addMark(Mark::Kind kind)

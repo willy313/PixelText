@@ -1,6 +1,7 @@
 // The shapes of letters at a text size, as they are drawn on the screen (docs/spec.md, 5).
 #pragma once
 #include "font.h"
+#include "image.h"
 #include <map>
 #include <tuple>
 
@@ -14,6 +15,10 @@ struct Shape
 	int width = 0, height = 0;
 	std::vector<std::uint8_t> cover;
 };
+
+// The color of a screen pixel, counted from the pen position, of a picture that is drawn at a text size. The top of the
+// picture is given in hundredths of a pixel, also from the pen position.
+std::uint32_t pictureColor(const Image& picture, int top, int size, int x, int y);
 
 // Makes shapes and keeps them. A text area has its own, so shapes never outlive their font.
 class ShapeCache

@@ -24,7 +24,7 @@ struct Outbox
 class TextArea
 {
 public:
-	TextArea(AreaSettings settings, const FontList& fonts, Outbox& outbox);
+	TextArea(AreaSettings settings, const Kit& kit, Outbox& outbox);
 
 	// ---- What events can do ----
 	const AreaSettings& settings() const { return set; }
@@ -35,6 +35,7 @@ public:
 	void setPaused(bool paused) { playback.paused = paused; }
 	void show();
 	void hide() { visible = false; }
+	void useNewButtons();                   // another controller, or other pictures for the buttons
 
 	// One frame of the game. A hidden text area stands still.
 	void update();
@@ -46,7 +47,7 @@ public:
 	bool isTyping() const { return visible && playback.isTyping(); }
 	bool isWaiting() const { return visible && playback.isWaiting(); }
 	int visibleLetters() const;             // on this page
-	std::string lastLetter() const;
+	std::string lastLetter() const;         // empty for a picture
 	int lineTop(int line) const;            // the first line is 0; lines that do not exist count as the nearest one
 
 	// ---- Where it is, and how it looks ----
@@ -62,7 +63,8 @@ public:
 private:
 	void useFonts();
 	std::shared_ptr<const Font> findFont(const std::string& name);
-	Layout layOutText(const TaggedText& text, bool typed) const;
+	Layout layOutText(const TaggedText& text, bool typed);
+	void layOutAgain();
 	void prepareSymbol();
 	void showTextAtOnce();
 	void drawAgain();
@@ -73,9 +75,10 @@ private:
 	Rect lineArea(const Line& line) const;
 	Rect lastShownLine() const;
 	Rect symbolArea() const;
+	bool picturesMove();
 
 	AreaSettings set;
-	const FontList& fonts;
+	const Kit& kit;
 	Outbox& outbox;
 	std::shared_ptr<const Font> font, rubyFont;   // rubyFont: null when there is none
 	ShapeCache shapes;
@@ -85,6 +88,7 @@ private:
 	bool visible;
 	bool textIsNew = true;                  // Continue is ignored in the frame in which the text was set
 	std::uint32_t frame = 0;                // for moving letters
+	int pictureTime = 0;                    // when the frames of animated pictures were last looked at
 	unsigned lookNumber = 0;                // 0: before the first text
 
 	TaggedText symbol;                      // the waiting symbol

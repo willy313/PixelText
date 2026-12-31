@@ -1,5 +1,6 @@
 #include "font.h"
 #include "bytes.h"
+#include "unicode.h"
 #include <algorithm>
 #include <cstdlib>
 
@@ -99,6 +100,8 @@ std::shared_ptr<const Font> Font::read(std::string file, std::string& error)
 
 Glyph Font::glyph(char32_t character) const
 {
+	if (character == noBreakSpace)
+		character = U' ';
 	const std::string_view table = std::string_view(bytes).substr(glyphTable);
 	std::size_t first = 0, last = static_cast<std::size_t>(glyphCount);
 	while (first < last)

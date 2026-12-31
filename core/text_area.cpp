@@ -20,12 +20,17 @@ bool needsNewLayout(const AreaSettings& a, const AreaSettings& b)
 // How much of the free space goes before the text. Half a pixel is rounded down.
 int spaceBefore(Align align, int free) { return align == Align::Start ? 0 : align == Align::End ? free : floorDivide(free, 2); }
 
+bool hasButtons(const TaggedText& text)
+{
+	return std::any_of(text.pictures.begin(), text.pictures.end(), [](const PictureTag& tag) { return tag.kind == PictureTag::Button; });
+}
+
 bool hasMovingLetters(const TaggedText& text) { return std::any_of(text.styles.begin(), text.styles.end(), moves); }
 
 }
 
-TextArea::TextArea(AreaSettings settings, const FontList& allFonts, Outbox& box)
-	: set(withValidNumbers(std::move(settings))), fonts(allFonts), outbox(box), visible(set.shownAtStart)
+TextArea::TextArea(AreaSettings settings, const Kit& sharedKit, Outbox& box)
+	: set(withValidNumbers(std::move(settings))), kit(sharedKit), outbox(box), visible(set.shownAtStart)
 {
 	useFonts();
 	setText(set.text);
@@ -35,7 +40,7 @@ TextArea::TextArea(AreaSettings settings, const FontList& allFonts, Outbox& box)
 
 std::shared_ptr<const Font> TextArea::findFont(const std::string& name)
 {
-	std::shared_ptr<const Font> found = name.empty() ? nullptr : fonts.find(name);
+	std::shared_ptr<const Font> found = name.empty() ? nullptr : kit.fonts.find(name);
 	if (!found && !name.empty())
 		warn({ "The font " + name + " was not found" });
 	return found;
@@ -56,12 +61,14 @@ void TextArea::prepareSymbol()
 	symbol = parseTags(set.waitingSymbol);
 	warn(symbol.warnings);
 	if (!symbol.marks.empty() || !symbol.rubies.empty())
-		warn({ "Only the tags color, size, wave and shake work in a waiting symbol" });
+		warn({ "The tags wait, call and ruby do nothing in a waiting symbol" });
 	symbol.marks.clear();
 	LayoutOptions options;
 	options.font = font.get();
+	options.kit = &kit;
 	options.size = set.textSize;
 	symbolLayout = layOut(symbol, options);
+	warn(symbolLayout.warnings);
 }
 
 void TextArea::change(AreaSettings settings)
@@ -78,7 +85,18 @@ void TextArea::change(AreaSettings settings)
 	else if (symbolChanged)
 		prepareSymbol();
 	if (layoutChanged)
-		playback.changeLayout(layOutText(playback.text(), playback.isTyped()));
+		layOutAgain();
+	showTextAtOnce();
+	sendEvents();
+	drawAgain();
+}
+
+void TextArea::useNewButtons()
+{
+	if (!hasButtons(symbol) && !hasButtons(playback.text()))
+		return;
+	prepareSymbol();
+	layOutAgain();
 	showTextAtOnce();
 	sendEvents();
 	drawAgain();
@@ -100,11 +118,12 @@ void TextArea::drawAgain()
 
 // ---- Text ----
 
-Layout TextArea::layOutText(const TaggedText& text, bool typed) const
+Layout TextArea::layOutText(const TaggedText& text, bool typed)
 {
 	LayoutOptions options;
 	options.font = font.get();
 	options.rubyFont = rubyFont.get();
+	options.kit = &kit;
 	options.size = set.textSize;
 	options.lineSpacing = set.lineSpacing;
 	if (set.autoSize != AutoSize::Width)
@@ -112,8 +131,12 @@ Layout TextArea::layOutText(const TaggedText& text, bool typed) const
 	if (set.autoSize == AutoSize::Off)
 		options.height = std::max(1, set.height - 2 * set.padding);
 	options.endPagesAtSentences = set.endPagesAtSentences && typed;
-	return layOut(text, options);
+	Layout layout = layOut(text, options);
+	warn(layout.warnings);
+	return layout;
 }
+
+void TextArea::layOutAgain() { playback.changeLayout(layOutText(playback.text(), playback.isTyped())); }
 
 void TextArea::setText(std::string_view text)
 {
@@ -126,9 +149,8 @@ void TextArea::setText(std::string_view text)
 		visible = true;
 	written = text;
 	TaggedText tagged = parseTags(written);
-	Layout layout = layOutText(tagged, typed);
 	warn(tagged.warnings);
-	warn(layout.warnings);
+	Layout layout = layOutText(tagged, typed);
 	playback.start(std::move(tagged), std::move(layout), typed);
 	textIsNew = true;
 	showTextAtOnce();
@@ -171,8 +193,21 @@ void TextArea::update()
 	playback.update(set.typingSpeed);
 	sendEvents();
 	const bool lettersMove = hasMovingLetters(playback.text()) || (playback.isWaiting() && hasMovingLetters(symbol));
-	if (playback.shown() != shownBefore || playback.isWaiting() != waitedBefore || scrolledBefore || lettersMove)
+	if (playback.shown() != shownBefore || playback.isWaiting() != waitedBefore || scrolledBefore || lettersMove || picturesMove())
 		drawAgain();
+}
+
+// Whether an animated picture has got to another frame since the last time
+bool TextArea::picturesMove()
+{
+	const auto movesIn = [&](const Layout& layout)
+	{
+		return std::any_of(layout.pictures.begin(), layout.pictures.end(),
+			[&](const auto& picture) { return picture && picture->frameAt(pictureTime) != picture->frameAt(kit.time); });
+	};
+	const bool result = movesIn(playback.layout()) || (playback.isWaiting() && movesIn(symbolLayout));
+	pictureTime = kit.time;
+	return result;
 }
 
 void TextArea::sendEvents()
@@ -197,7 +232,10 @@ std::string TextArea::lastLetter() const
 {
 	for (int i = playback.shown(); i > playback.page().characters.begin; --i)
 		if (playback.layout().placed[i - 1])
-			return toUtf8(playback.text().characters[i - 1].code);
+		{
+			const Character& last = playback.text().characters[i - 1];
+			return last.picture >= 0 ? std::string() : toUtf8(last.code == noBreakSpace ? U' ' : last.code);
+		}
 	return {};
 }
 
@@ -254,19 +292,17 @@ Rect TextArea::lastShownLine() const
 	return result;
 }
 
-// Where the waiting symbol stands. When the text is in its way there, it stands after the text.
 Rect TextArea::symbolArea() const
 {
 	const int width = symbolLayout.pages.front().width, height = symbolLayout.pages.front().height;
 	const auto at = [&](int x, int y) { return Rect{ x, y, x + width, y + height }; };
-	const Rect space = inside(), text = lastShownLine(), afterText = at(text.right, text.bottom - height);
+	const Rect space = inside(), text = lastShownLine();
 	if (set.symbolPosition == SymbolPosition::AfterText)
-		return moved(afterText, set.symbolX, set.symbolY);
+		return at(text.right + set.symbolX, text.bottom - height + set.symbolY);
 
 	const Align align = set.symbolPosition == SymbolPosition::BottomLeft ? Align::Start
 		: set.symbolPosition == SymbolPosition::BottomCenter ? Align::Middle : Align::End;
-	const Rect atBottom = at(space.left + spaceBefore(align, space.width() - width) + set.symbolX, space.bottom - height + set.symbolY);
-	return common(atBottom, text).empty() ? atBottom : afterText;
+	return at(space.left + spaceBefore(align, space.width() - width) + set.symbolX, space.bottom - height + set.symbolY);
 }
 
 Rect TextArea::drawnArea() const
@@ -291,7 +327,7 @@ Rect TextArea::drawnArea() const
 
 void TextArea::draw(Image& image, int left, int top)
 {
-	Painter painter{ image, set, *font, rubyFont.get(), shapes, frame };
+	Painter painter{ image, set, *font, rubyFont.get(), shapes, frame, kit.time };
 	painter.clip = common({ 0, 0, image.width, image.height }, moved(drawnArea(), -left, -top));
 
 	const Layout& layout = playback.layout();

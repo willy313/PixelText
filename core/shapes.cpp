@@ -1,5 +1,4 @@
 #include "shapes.h"
-#include "layout.h"
 
 namespace pixeltext
 {
@@ -54,6 +53,26 @@ Shape makeShape(const Font& font, char32_t character, int size, bool outline)
 	return shape;
 }
 
+}
+
+// The average of the font pixels that the screen pixel shows, each as far as it is inside
+std::uint32_t pictureColor(const Image& picture, int top, int size, int x, int y)
+{
+	const int pixelTop = y * pixelUnits - top, pixelLeft = x * pixelUnits;
+	const int firstRow = std::max(0, floorDivide(pixelTop, size)), firstColumn = std::max(0, floorDivide(pixelLeft, size));
+	std::uint32_t sums[4] = {};
+	for (int row = firstRow; row < picture.height && row * size < pixelTop + pixelUnits; ++row)
+		for (int column = firstColumn; column < picture.width && column * size < pixelLeft + pixelUnits; ++column)
+		{
+			const int covered = overlap(column * size, column * size + size, x) * overlap(top + row * size, top + row * size + size, y);
+			for (int channel = 0; channel < 4; ++channel)
+				sums[channel] += (picture.at(column, row) >> (8 * channel) & 255) * static_cast<std::uint32_t>(covered);
+		}
+	constexpr std::uint32_t fullArea = pixelUnits * pixelUnits;
+	std::uint32_t color = 0;
+	for (int channel = 0; channel < 4; ++channel)
+		color |= (sums[channel] + fullArea / 2) / fullArea << (8 * channel);
+	return color;
 }
 
 const Shape& ShapeCache::get(const Font& font, char32_t character, int size, bool outline)

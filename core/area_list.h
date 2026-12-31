@@ -10,7 +10,7 @@ class AreaList
 {
 public:
 	explicit AreaList(Project project);
-	AreaList(const AreaList&) = delete;     // the text areas refer to the fonts and the outbox
+	AreaList(const AreaList&) = delete;     // the text areas refer to the kit and the outbox
 	AreaList& operator=(const AreaList&) = delete;
 
 	// An empty name means the first text area. Null when there is none with this name, which is then reported once.
@@ -22,6 +22,17 @@ public:
 	void remove(std::string_view name);
 
 	void update();                          // one frame of the game
+	int framesPerSecond = 60;               // for animated pictures, whose speed is in seconds
+
+	// ---- Buttons, for the texts of all text areas ----
+	const ButtonTable& buttons() const { return kit.buttons; }
+	void setController(std::string_view name);
+	void setButton(std::string_view button, std::string_view controller, std::string_view picture);   // no controller: the one that is shown
+	void resetButtons();                    // to the pictures from the start of the frame
+
+	// ---- Fonts ----
+	bool hasFont(std::string_view name) const { return kit.fonts.find(name) != nullptr; }
+	void addFont(std::shared_ptr<const Font> font) { kit.fonts.add(std::move(font)); }
 
 	std::vector<Event> takeEvents();
 
@@ -29,11 +40,14 @@ public:
 	std::vector<std::string> takeWarnings();   // each different one only once
 
 	const std::vector<std::unique_ptr<TextArea>>& all() const { return areas; }
-	FontList fonts;
 
 private:
 	std::vector<std::unique_ptr<TextArea>>::iterator position(std::string_view name);
+	void showNewButtons();
 
+	Kit kit;
+	std::vector<Button> buttonsAtStart;
+	std::int64_t frames = 0;
 	Outbox outbox;
 	std::vector<std::unique_ptr<TextArea>> areas;
 	std::vector<std::string> reported;

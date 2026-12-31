@@ -4,6 +4,7 @@ An extension for [Clickteam Fusion 2.5+](https://www.clickteam.com) that shows s
 letter by letter, with pages and moving letters, and menus and signs that need no events at all.
 
 - One object holds many **text areas**. You set them up in a window with a live preview.
+- **Icons and buttons** in the text: a coin, or the key to press, which changes when the player takes another controller.
 - **Tags** in the text change colors, sizes and speed, let letters wave and shake, and raise events.
 - Works with every script that is written from left to right without joining letters, including Japanese, with small ruby
   text above kanji.

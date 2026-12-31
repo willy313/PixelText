@@ -1,9 +1,6 @@
-// The settings of a text area, and how they are saved in the Fusion object (docs/spec.md, 4.3).
+// The settings of a text area (docs/spec.md, 4.3).
 #pragma once
-#include "font.h"
-#include <string>
-#include <string_view>
-#include <vector>
+#include "kit.h"
 
 namespace pixeltext
 {
@@ -40,34 +37,16 @@ struct AreaSettings
 	int shadowColor = 0x000000;
 	int shadowX = 0, shadowY = 0;           // font pixels; 0, 0: no shadow
 };
-bool operator==(const AreaSettings& a, const AreaSettings& b);
+bool operator==(const AreaSettings& a, const AreaSettings& b);   // in saved_data.cpp, which has the list of all settings
 
 // Brings numbers that make no sense back into their range.
 AreaSettings withValidNumbers(AreaSettings settings);
 
-// The fonts of a Pixel Text object, found by name.
-class FontList
-{
-public:
-	void add(std::shared_ptr<const Font> font);   // replaces the font with the same name
-	void remove(std::string_view name);
-	std::shared_ptr<const Font> find(std::string_view name) const;   // null when there is none
-	const std::vector<std::shared_ptr<const Font>>& all() const { return fonts; }
-
-private:
-	std::vector<std::shared_ptr<const Font>> fonts;
-};
-
-// Everything the user sets up in the Text areas window.
+// Everything the user sets up in the windows of the editor
 struct Project
 {
 	std::vector<AreaSettings> areas{ AreaSettings{} };
-	FontList fonts;
+	Kit kit;
 };
-
-std::string saveProject(const Project& project);
-
-// Null when the data is damaged or was saved by a newer version that this one cannot read; `error` then says why.
-std::unique_ptr<Project> readProject(std::string_view data, std::string& error);
 
 }

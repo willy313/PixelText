@@ -96,6 +96,8 @@ bool mayBreakBetween(char32_t left, char32_t right)
 		return false;   // spaces stay at the end of the line, where they are not seen
 	if (isSpace(left))
 		return true;
+	if (left == noBreakSpace || right == noBreakSpace)
+		return false;
 	return (isEastAsian(left) || isEastAsian(right)) && !contains(mayNotStartLine, right) && !contains(mayNotEndLine, left);
 }
 

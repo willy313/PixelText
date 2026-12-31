@@ -12,7 +12,7 @@ public:
 	int zoom = 0;                           // one of them, or 0: the largest one that shows the whole text area
 	int background = 0x506878;
 
-	void show(const AreaSettings& settings, const FontList& fonts);   // after its text was typed
+	void show(const AreaSettings& settings, const Kit& kit);   // after its text was typed
 
 	void play();                            // types the text, and goes on until the dialog ends
 	void stop();

@@ -44,7 +44,7 @@ AREA = text("Text area name (empty = the first one)")
 ANY_AREA = text("Text area name (empty = any text area)")
 X, Y = integer("X position"), integer("Y position")
 
-# The submenus have the names and the order of the groups in the Text areas window
+# The submenus have the names and the order of the groups in the Text areas window. The last one is for the Buttons window
 
 ACTIONS = [
 	SEPARATOR,
@@ -119,6 +119,14 @@ ACTIONS = [
 			AREA, color("Shadow color"),
 			integer("Offset to the right (both offsets 0 = no shadow)"),
 			integer("Offset down (both offsets 0 = no shadow)"))),
+	menu("Buttons",
+		entry("SetController", "Set controller", "Set controller to %0",
+			text("Controller, by its name in the Buttons window, such as xbox")),
+		entry("SetButton", "Set button", "Set button %0 on controller %1 to picture %2",
+			text("Button, by what it is used for, such as jump"),
+			text("Controller (empty = the one that is shown)"),
+			text("Picture of that controller, by its name, such as space")),
+		entry("ResetButtons", "Reset buttons", "Reset all buttons to the pictures from the Buttons window")),
 	SEPARATOR,
 ]
 
@@ -174,13 +182,28 @@ EXPRESSIONS = [
 	SEPARATOR,
 ]
 
-# The list of properties must never change: Fusion projects store the properties in this order (extension/ObjectData.hpp)
-PROPERTIES = [{
-	"Title": "Text areas",
-	"Type": "Edit button",
-	"Info": "Opens the window where you add text areas and choose how their text looks",
-	"DefaultState": "Edit text areas",
-}]
+# The list of properties must never change: Fusion projects store the properties in this order (extension/ObjectData.hpp),
+# and their titles tell Editor.cpp which window to open
+PROPERTIES = [
+	{
+		"Title": "Text areas",
+		"Type": "Edit button",
+		"Info": "Opens the window where you add text areas and choose how their text looks",
+		"DefaultState": "Edit text areas",
+	},
+	{
+		"Title": "Buttons",
+		"Type": "Edit button",
+		"Info": "Opens the window where you choose which picture shows each button on each controller",
+		"DefaultState": "Edit buttons",
+	},
+	{
+		"Title": "Import/Export",
+		"Type": "Edit button",
+		"Info": "Opens the window that takes fonts, icons and buttons to another object, or gets them from a file",
+		"DefaultState": "Import or export",
+	},
+]
 
 
 def all_entries(entries):

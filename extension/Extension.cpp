@@ -36,6 +36,9 @@ Extension::Extension(RunObject* const object, const EDITDATA* const edPtr, const
 	LinkAction(25, SetPadding);
 	LinkAction(26, SetOutline);
 	LinkAction(27, SetShadow);
+	LinkAction(28, SetController);
+	LinkAction(29, SetButton);
+	LinkAction(30, ResetButtons);
 	LinkCondition(0, IsShown);
 	LinkCondition(1, OnTypingStarted);
 	LinkCondition(2, OnLetterTyped);
@@ -63,6 +66,8 @@ Extension::Extension(RunObject* const object, const EDITDATA* const edPtr, const
 	LinkExpression(13, AreaWidth);
 	LinkExpression(14, AreaHeight);
 	// End of the links
+
+	areas.framesPerSecond = platform::framesPerSecond(rhPtr);
 
 	// Already here: Fusion never draws an object that has no size when it is created
 	platform::coverWindow(rdPtr, platform::window(rhPtr));
@@ -171,7 +176,7 @@ void Extension::drawAreas(DarkEdif::Surface& target)
 		{
 			Image image(part.width(), part.height());
 			area.draw(image, whole.left + part.left, whole.top + part.top);
-			last = { area.looks(), part, std::make_unique<platform::Picture>(rhPtr, image) };
+			last = { area.looks(), part, std::make_unique<platform::ScreenImage>(rhPtr, image) };
 		}
 		last.picture->draw(target, shown.left, shown.top);
 	}

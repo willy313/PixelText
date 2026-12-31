@@ -56,11 +56,63 @@ The button **Insert tag** in the Text areas window puts a tag into the text, aro
 | `[br]` | New line |
 | `[call=door]` | Raises the event *On [call] tag reached*, with the name `door` |
 | `[ruby=かんじ]漢字[/ruby]` | Small text above other text; needs a ruby font |
+| `[icon=coin]` | An icon, see [below](#icons) |
+| `[button=jump]` | What the player presses, see [below](#buttons) |
+| `[space]` | A space where the line never breaks: `Dr.[space]Brown`. With it, a page also doesn't end after "Dr." |
 | `[[` | A single `[` |
 
 A tag with a mistake is shown as you wrote it, so you see it at once.
 
 Use the expression `IgnoreTags$(...)` for text that comes from players: tags in it do nothing, and are shown as typed.
+
+## Icons
+
+An icon is a picture that is always the same: a coin, a heart, a key.
+
+1. In the Text areas window, click **Add...** under *Icons in this object*, and choose one or more `.png` files, or `.gif` files
+   if the icon should move. The name of the file is the name of the icon.
+2. Put `[icon=coin]` in a text, or choose it under **Insert tag > Icon**.
+
+An icon is like a letter: it is typed, and it grows, waves and shakes with the text. It keeps its own colors, and has no
+outline. One pixel of the picture is as large as one pixel of the font, so draw it for your font. About as high as a capital
+letter, or a few pixels more, looks best. It also works as a waiting symbol, for example `[icon=arrow]` with an animated GIF.
+
+To change an icon, add a file with the same name again.
+
+## Buttons
+
+A button is what the player presses. In your texts you write what it is **used for**, such as `[button=jump]`, and the picture
+changes when the player takes another controller.
+
+1. Make a folder with pictures for each controller, for example `xbox` with `a.png`, `b.png` and `keyboard` with `space.png`,
+   `m.png`. Pixel Text has no pictures of its own. There are many free ones to find; check their license.
+2. Select the object and click **Edit buttons** in its properties. The Buttons window opens.
+3. Click **Add folder...** and choose a folder. The folder is the name of the controller. If you choose the folder in which
+   `xbox` and `keyboard` are, you get both.
+4. Click **Add** below the table and type what the player can do, such as `jump`.
+5. Click a cell of the table, then the picture for it on the right. The sample below shows a text on each controller.
+6. Choose the **Controller at start**, and click **OK**.
+
+Your events tell which controller the player uses:
+
+```text
+* Upon pressing any key
+     Pixel Text : Set controller to "keyboard"
+
+* Upon pressing any button of the gamepad
+     Pixel Text : Set controller to "xbox"
+```
+
+Texts on the screen change at once, and the typing goes on where it was. If players can choose their own keys, use *Set
+button*: `Set button "jump" on controller "keyboard" to picture "m"`. *Reset buttons* goes back to the table.
+
+A hollow box in a text means that a picture is missing. The debugger tells which one.
+
+## Use them in another object
+
+Click **Import or export** in the properties of the object. **Export...** saves its fonts, icons and buttons in one `.pixelkit`
+file. In another object or game, choose that file under **Import**. You see what is new and what is replaced before anything
+changes. The text areas are not part of the file.
 
 ## A dialog with events
 
@@ -89,7 +141,7 @@ Make a text area `dialog` with **Show at start** off. Three more, `menu1` to `me
   *On dialog ended*. In the frame in which a dialog opens it does nothing, so one key can do both.
 - **Set text** may stand in an *Always* event. The same text does not start again.
 - To tell players that they can go on, type a sign such as ▼ under **Waiting symbol**. The **offset X/Y** beside it moves the
-  sign, for example onto the edge of your own dialog box. Or show an object of your own with *On waiting for Continue*, and
+  sign, for example onto the edge of your own dialog box, or out of the way of the text. Or show an object of your own with *On waiting for Continue*, and
   hide it with *On typing started*.
 - **Typing speed** 0 shows a text all at once. **Page scroll** is the number of frames in which the text moves up to the next
   page.

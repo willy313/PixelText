@@ -9,6 +9,7 @@ namespace platform
 
 Rect window(RunHeader* game) { return game->window; }
 Point mouse(RunHeader* game) { return game->mouse; }
+int framesPerSecond(RunHeader* game) { return game->framesPerSecond; }
 bool followsFrame(RunObject* object) { return object->followsFrame; }
 void coverWindow(RunObject* object, const Rect& window) { object->rectangle = window; }
 
@@ -31,9 +32,9 @@ bool readFile(RunHeader* game, const std::string& path, std::string& contents)
 	return true;
 }
 
-Picture::Picture(RunHeader*, const Image& image) : surface(new DarkEdif::Surface{ image }) {}
+ScreenImage::ScreenImage(RunHeader*, const Image& image) : surface(new DarkEdif::Surface{ image }) {}
 
-void Picture::draw(DarkEdif::Surface& target, int left, int top) const
+void ScreenImage::draw(DarkEdif::Surface& target, int left, int top) const
 {
 	Image& picture = surface->image;
 	for (int y = 0; y < picture.height; ++y)

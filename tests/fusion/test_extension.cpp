@@ -1,7 +1,7 @@
 // The Fusion side: what the events of a game do with a Pixel Text object. The game is a stand-in, see DarkEdif.hpp.
 #include "../../extension/Common.hpp"
-#include "../../extension/AreaWindow.hpp"
 #include "../../extension/Editor.hpp"
+#include "../../extension/EditorWindows.hpp"
 #include "../../extension/ObjectData.hpp"
 #include "../helpers.h"
 #include <cstdlib>
@@ -16,9 +16,12 @@ EDITDATA* mvReAllocEditData(mv*, EDITDATA* data, std::uint32_t newSize)
 	return moved;
 }
 
-// What the user does in the Text areas window. True: they click OK
-static std::function<bool(Project&)> userInWindow;
-bool pixeltext::showAreaWindow(void*, Project& project) { return userInWindow(project); }
+// What the user does in the windows of the editor. True: they click OK
+static std::function<bool(Project&)> userInAreaWindow;
+static std::function<bool(Kit&)> userInButtonWindow, userInKitWindow;
+bool pixeltext::showAreaWindow(void*, Project& project) { return userInAreaWindow(project); }
+bool pixeltext::showButtonWindow(void*, Kit& kit) { return userInButtonWindow(kit); }
+bool pixeltext::showKitWindow(void*, Kit& kit) { return userInKitWindow(kit); }
 
 struct SavedObject
 {
@@ -386,7 +389,7 @@ TEST("Text areas and fonts are saved in the object, also when they change size")
 	std::string error;
 	const Project project = readObject(object.data, error);
 	CHECK_EQUAL(project.areas.front().name + error, "sign");
-	CHECK(project.fonts.find("Blocks") != nullptr);
+	CHECK(project.kit.fonts.find("Blocks") != nullptr);
 
 	object.data->projectSize += 1;                        // damaged
 	CHECK_EQUAL(readObject(object.data, error).areas.front().name + ": " + error, "main: The settings of this Pixel Text object are damaged");
@@ -409,7 +412,7 @@ TEST("The Text areas window changes the object only after OK")
 	std::string error;
 	const auto nameAfter = [&](bool ok)
 	{
-		userInWindow = [&](Project& project)
+		userInAreaWindow = [&](Project& project)
 		{
 			project.areas[0].name += "!";
 			return ok;
@@ -419,4 +422,71 @@ TEST("The Text areas window changes the object only after OK")
 	};
 	CHECK_EQUAL(nameAfter(false), "sign");
 	CHECK_EQUAL(nameAfter(true), "sign!");
+}
+
+TEST("Each button in the Properties panel opens its own window")
+{
+	SavedObject object(Project{});
+	mv editor;
+	std::string opened;
+	userInAreaWindow = [&](Project&) { return opened += "areas ", false; };
+	userInButtonWindow = [&](Kit& kit) { return opened += "buttons ", kit.buttons.addButton("jump"), true; };
+	userInKitWindow = [&](Kit& kit) { return opened += "kit ", kit.icons.add(square("coin", 4, 0xFF0000)), true; };
+	for (const char* title : { "text areas", "buttons", "import/export" })      // as DarkEdif gives them
+		editProperty(&editor, object.data, title);
+	CHECK_EQUAL(opened, "areas buttons kit ");
+	std::string error;
+	const Kit kit = readObject(object.data, error).kit;
+	CHECK(kit.buttons.findButton("jump") && kit.icons.find("coin"));
+}
+
+TEST("Events change the controller, a button, and back")
+{
+	Project project = Stage::project([](AreaSettings& settings) { settings.typingSpeed = 0; settings.text = "[button=jump]"; });
+	project.kit.buttons = twoControllers();
+	Game game(project);
+	const auto width = [&] { return game.text.TextWidth("main"); };
+	CHECK_EQUAL(width(), 9);                               // "a" on xbox
+	game.text.SetController("Keyboard");
+	CHECK_EQUAL(width(), 21);                              // "space"
+	game.text.SetButton("jump", "", "x");
+	CHECK_EQUAL(width(), 11);
+	game.text.SetButton("jump", "xbox", "b");
+	CHECK_EQUAL(width(), 11);                              // still the keyboard
+	game.text.SetController("xbox");
+	CHECK_EQUAL(width(), 13);
+	CHECK_EQUAL(game.problems(), "");
+	game.text.ResetButtons();
+	CHECK_EQUAL(width(), 9);
+	game.text.SetController("gamepad");
+	game.text.SetButton("jmp", "xbox", "a");
+	game.text.SetButton("jump", "pad", "a");
+	game.text.SetButton("jump", "xbox", "space");
+	CHECK_EQUAL(width(), 9);
+	CHECK_EQUAL(game.problems(), "There is no controller \"gamepad\"\nThere is no button \"jmp\"\n"
+		"There is no controller \"pad\"\nThe controller \"xbox\" has no picture \"space\"\n");
+}
+
+TEST("Animated pictures keep their speed at every frame rate")
+{
+	for (const int framesPerSecond : { 25, 50, 100 })
+	{
+		Project project = Stage::project([](AreaSettings& settings) { settings.typingSpeed = 0; settings.text = "[icon=blink]"; });
+		project.kit.icons.add(blinking("blink", 20));      // hundredths of a second for each of its two frames
+		Game game(project);
+		game.header.framesPerSecond = framesPerSecond;
+		Extension text(&game.object, game.saved.data, nullptr);
+		int changes = 0;
+		std::uint32_t before = 0;
+		for (int i = 0; i < framesPerSecond; ++i)          // one second
+		{
+			text.Handle();
+			game.header.screen = { Image(320, 240) };
+			text.Display();
+			const std::uint32_t now = game.header.screen.image.at(1, 4);
+			changes += now != before && i > 0;
+			before = now;
+		}
+		CHECK_EQUAL(changes, 5);
+	}
 }

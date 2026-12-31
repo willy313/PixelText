@@ -4,10 +4,10 @@
 namespace pixeltext
 {
 
-AreaList::AreaList(Project project) : fonts(std::move(project.fonts))
+AreaList::AreaList(Project project) : kit(std::move(project.kit)), buttonsAtStart(kit.buttons.buttons)
 {
 	for (AreaSettings& settings : project.areas)
-		areas.push_back(std::make_unique<TextArea>(std::move(settings), fonts, outbox));
+		areas.push_back(std::make_unique<TextArea>(std::move(settings), kit, outbox));
 }
 
 std::vector<std::unique_ptr<TextArea>>::iterator AreaList::position(std::string_view name)
@@ -47,7 +47,7 @@ TextArea* AreaList::create(std::string_view name, std::string_view nameToCopy, i
 		warn("The new text area \"" + std::string(name) + "\" replaces the one with the same name");
 		areas.erase(existing);
 	}
-	return areas.emplace_back(std::make_unique<TextArea>(std::move(settings), fonts, outbox)).get();
+	return areas.emplace_back(std::make_unique<TextArea>(std::move(settings), kit, outbox)).get();
 }
 
 void AreaList::remove(std::string_view name)
@@ -56,8 +56,57 @@ void AreaList::remove(std::string_view name)
 		areas.erase(position(name));
 }
 
+// ---- Buttons ----
+
+void AreaList::showNewButtons()
+{
+	for (const auto& area : areas)
+		area->useNewButtons();
+}
+
+void AreaList::setController(std::string_view name)
+{
+	const Controller* const found = kit.buttons.findController(name);
+	if (!found)
+		warn("There is no controller \"" + std::string(name) + "\"");
+	else if (found->name != kit.buttons.controller)
+	{
+		kit.buttons.controller = found->name;
+		showNewButtons();
+	}
+}
+
+void AreaList::setButton(std::string_view name, std::string_view controllerName, std::string_view picture)
+{
+	const Button* const button = kit.buttons.findButton(name);
+	const Controller* const controller = kit.buttons.findController(controllerName.empty() ? kit.buttons.controller : controllerName);
+	if (!button)
+		warn("There is no button \"" + std::string(name) + "\"");
+	else if (!controller)
+		warn("There is no controller \"" + std::string(controllerName) + "\"");
+	else if (!controller->pictures.find(picture))
+		warn("The controller \"" + controller->name + "\" has no picture \"" + std::string(picture) + "\"");
+	else
+	{
+		std::string& chosen = kit.buttons.addButton(name).pictures[controller->name];
+		if (sameName(chosen, picture))
+			return;
+		chosen = picture;
+		showNewButtons();
+	}
+}
+
+void AreaList::resetButtons()
+{
+	kit.buttons.buttons = buttonsAtStart;
+	showNewButtons();
+}
+
+// ---- Every frame ----
+
 void AreaList::update()
 {
+	kit.time = static_cast<int>(++frames * 100 / std::max(1, framesPerSecond));
 	for (const auto& area : areas)
 		area->update();
 }

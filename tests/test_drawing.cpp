@@ -28,13 +28,19 @@ static Rect ink(const Image& image)
 	return result;
 }
 
+static const std::shared_ptr<const Font>& dotFont()
+{
+	static std::string error;
+	static const auto font = Font::read(makeFontFile("Dot", 4, 4, 3, { { U'.', { "#" }, 2, 2 }, { U'c', { "##", "#." }, 1, 3 } }), error);
+	return font;
+}
+
 static AreaList& listWithDot()
 {
 	static AreaList list([]
 	{
 		Project project;
-		std::string error;
-		project.fonts.add(Font::read(makeFontFile("Dot", 4, 4, 3, { { U'.', { "#" }, 2, 2 }, { U'c', { "##", "#." }, 1, 3 } }), error));
+		project.kit.fonts.add(dotFont());
 		AreaSettings& s = project.areas.front();
 		s.font = "Dot";
 		s.typingSpeed = 0;
@@ -67,7 +73,7 @@ TEST("A whole text size gives sharp blocks")
 
 TEST("Sizes in between cover pixels in part")
 {
-	const Font& font = *listWithDot().fonts.find("Dot");
+	const Font& font = *dotFont();
 	ShapeCache shapes;
 	const Shape& shape = shapes.get(font, U'c', 150, false);
 	CHECK_EQUAL(shape.width, 3);
@@ -125,7 +131,7 @@ TEST("Auto size for the height wraps at the width")
 	CHECK_EQUAL(stage.lines(), "ab/cd/ef/g");
 	CHECK_EQUAL(stage.box(), "0,0 40x40");         // the final size, before the first letter appears
 	stage.area.setText("[size=6]a[/size]");
-	CHECK_EQUAL(stage.box(), "0,0 60x60");
+	CHECK_EQUAL(stage.box(), "0,0 60x50");         // 6 x 8 above the baseline, and the normal 2 below it
 }
 
 TEST("Lines are aligned inside the padding")
@@ -165,13 +171,13 @@ TEST("The waiting symbol is only there while the text waits, and changes nothing
 	CHECK(with.draw().pixels == without.draw().pixels);
 }
 
-TEST("The waiting symbol makes way for a long last line")
+TEST("The waiting symbol stays in its place, also when the text is there")
 {
 	Stage stage([](AreaSettings& s) { s.waitingSymbol = "v"; s.height = 10; });
 	stage.area.setText("abcdefghij");
 	stage.frames(20);
 	const Rect r = stage.area.drawnArea();
-	CHECK_EQUAL(moved(ink(stage.draw()), r.left, r.top).right, 109);
+	CHECK_EQUAL(moved(ink(stage.draw()), r.left, r.top).right, 99);
 }
 
 TEST("The waiting symbol stands where the user wants it")
@@ -194,7 +200,7 @@ TEST("The waiting symbol stands where the user wants it")
 	CHECK_EQUAL(symbolAt(SymbolPosition::BottomRight, 25, 12), "115,32");  // outside the text area
 	CHECK_EQUAL(symbolAt(SymbolPosition::AfterText, 0, 0), "30,0");        // of the letters that can be seen
 	CHECK_EQUAL(symbolAt(SymbolPosition::AfterText, 2, -1), "32,-1");
-	CHECK_EQUAL(symbolAt(SymbolPosition::BottomLeft, 5, -20), "30,0");     // the text is in the way
+	CHECK_EQUAL(symbolAt(SymbolPosition::BottomLeft, 5, -20), "5,0");      // on the text
 	stage.area.continueText();
 	stage.frames(20);
 	CHECK_EQUAL(symbolAt(SymbolPosition::AfterText, 0, 0), "30,10");

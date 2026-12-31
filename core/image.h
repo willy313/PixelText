@@ -1,4 +1,4 @@
-// A picture with see-through pixels, and the points and rectangles used around it.
+// An image with see-through pixels, and the numbers, points and rectangles used around it.
 #pragma once
 #include <algorithm>
 #include <cstdint>
@@ -6,6 +6,13 @@
 
 namespace pixeltext
 {
+
+// Divisions that round down or up, also for negative numbers
+constexpr int floorDivide(std::int64_t value, int divisor)
+{
+	return static_cast<int>(value >= 0 ? value / divisor : -((-value + divisor - 1) / divisor));
+}
+constexpr int ceilDivide(std::int64_t value, int divisor) { return -floorDivide(-value, divisor); }
 
 struct Point
 {
@@ -60,6 +67,7 @@ struct Image
 	Image(int w, int h) : width(w), height(h), pixels(static_cast<std::size_t>(w) * h) {}
 
 	std::uint32_t& at(int x, int y) { return pixels[static_cast<std::size_t>(y) * width + x]; }
+	std::uint32_t at(int x, int y) const { return pixels[static_cast<std::size_t>(y) * width + x]; }
 
 	// Puts a color (0xRRGGBB) over the pixel
 	void blend(int x, int y, std::uint32_t color, std::uint32_t alpha)

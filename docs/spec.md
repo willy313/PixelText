@@ -1,8 +1,8 @@
-# Pixel Text extension – build spec, version 5
+# Pixel Text extension – build spec, version 6
 
-Dec 30, 2026
+Dec 31, 2026
 
-Version 5 has the menus and the window that were agreed after the first try in Fusion. What changed is listed in section 7.
+Version 6 adds pictures in the text: icons and buttons. What changed is listed in section 7.
 The section numbers stay the same, because the code refers to them.
 
 ## 1. Brief
@@ -79,6 +79,9 @@ Input is UTF-8 or UTF-16 converted to code points. All layout, timing and effect
 | `[br]` | Line break |
 | `[call=name]` | Raise the event “On [call] tag reached” when the text gets to this place. See 3.6 |
 | `[ruby=かんじ]漢字[/ruby]` | Ruby (furigana): small text above a kanji that shows how to read it, using a second font. Without a ruby font, only the base text is shown |
+| `[icon=coin]` | A picture that is always the same. See 3.7 |
+| `[button=jump]` | A picture of what the player presses, on the controller in use. See 3.7 |
+| `[space]` | Looks like a space, but the line never breaks there, and it never ends a sentence: `Dr.[space]Brown`. See 3.2 |
 | `[[` | A literal `[` |
 
 - The size must be from 0.5 to 32. The first number of `wave` and `shake` is at most 1000, and the second at least 1.
@@ -91,6 +94,7 @@ Tags nest; a closing tag restores the previous value. Unknown or malformed tags 
 - These always break the line: `[br]`, a real line break (CR, LF or CR+LF, such as Fusion’s `NewLine$`), and the two typed characters `\n`. `\\n` shows a literal `\n`.
 - One line break at the very end of a text adds no empty line.
 - Latin, Greek, Cyrillic and Korean break at spaces. Spaces at a break are dropped: they take no time and do not count as letters. Spaces that the user wrote after a line break of their own are kept.
+- `[space]` and the character U+00A0 look like a space and are a letter for every rule: the line never breaks beside them, several in a row are all kept, also at the start of a line, and a dot before them does not end a sentence. `LastLetter$` gives a normal space for them.
 - A word longer than the line breaks between characters.
 - With auto size “Width”, lines never break by themselves; only the line breaks in the first point apply. See 4.1.
 - Japanese and Chinese may break between any two characters, with these exceptions. If no allowed break exists on the line, break at the edge anyway.
@@ -98,7 +102,7 @@ Tags nest; a closing tag restores the previous value. Unknown or malformed tags 
   - Must not end a line: `「『（【［｛〈《〔` and their half-width forms.
 - A ruby group never splits.
 - Characters of different sizes on one line share a baseline.
-- Line height is the tallest character on the line, plus room for ruby when present, plus the text area’s line spacing.
+- Line height is the line height of the font at the text size of the area, plus room for ruby when present, plus the text area’s line spacing. Letters that are larger than the text size, and pictures, make the line higher only when their shapes need more room above or below than that. So a large letter does not push the lines apart more than needed, and smaller letters change nothing.
 
 ### 3.3 Paging
 
@@ -160,6 +164,29 @@ A `[call=name]` tag is **reached** as soon as everything before it is finished:
 - A tag is raised once each time the text runs. Setting the same text again while it is in use raises nothing.
 - In a hidden text area, no tag is reached until the area is shown.
 
+### 3.7 Icons and buttons
+
+There are two kinds of pictures in a text. They have different tags, lists and windows, because they are different things:
+
+- An **icon** is a picture that is always the same, such as a coin. `[icon=coin]` shows the icon with that name. Icons are listed in the Text areas window (4.3).
+- A **button** is what the player presses. `[button=jump]` names what it is used for, and the picture depends on the **controller** that is shown, such as xbox or keyboard. The Buttons window (4.9) has a table with the picture of each button on each controller. Events can change the controller, and the picture of a button when the player chooses another key (4.4).
+
+Pictures are .png files, and .gif files that may be animated. The name of the file is the name of the picture. There are no pictures of our own: the user adds them.
+
+**In a text, a picture is one letter.**
+
+- It is typed, counted, waves and shakes like a letter, and works in the waiting symbol. `LastLetter$` gives an empty text for it. A line may break before and after it.
+- It takes its own width plus one font pixel. Its middle stands at the middle of the capital letters.
+- One pixel of the picture is one font pixel. So it grows with the text size, with the same rules as letters (5): sharp in whole sizes, mixed by coverage in between.
+- It keeps its own colors, and has no outline and no shadow.
+- A picture that is not there is drawn as a hollow box and reported in the debugger, with the reason: no icon or button with this name, or no picture for the controller.
+
+**Another controller or another picture for a button** lays out the texts with buttons again and keeps the first visible character on screen. Nothing starts again: the typing goes on where it was, and no event is raised twice.
+
+**Animated pictures** repeat for ever, with the times of the file. A time under 2 hundredths of a second counts as 10, as in web browsers. The time runs from the start of the frame with the frame rate of the application, for all pictures together, so the same picture shows the same frame everywhere. It also runs in a text that is all at once or paused.
+
+A picture can have up to 256 × 256 pixels, and all frames of one picture together up to 1,000,000. The pictures are turned into finished frames when they are added in the editor, so the game never reads .png or .gif files.
+
 ## 4. Fusion interface
 
 ### 4.1 Text areas
@@ -199,22 +226,30 @@ One Pixel Text object holds any number of **text areas**. A text area is a place
 
 ### 4.2 Properties
 
-The Properties panel has one item of our own: the button **Edit text areas**. The Edit command in the object’s right-click menu opens the same window.
+The Properties panel has three items of our own, each with a button that opens a window:
+
+| Property | Button | Window |
+| --- | --- | --- |
+| Text areas | Edit text areas | 4.3. The Edit command in the object’s right-click menu opens it too |
+| Buttons | Edit buttons | 4.9 |
+| Import/Export | Import or export | 4.10 |
 
 ### 4.3 Text areas window
 
 A window for setting up text areas. It shows and previews **one text area at a time**. Seeing them all together, and dragging them, is not part of version 1. The window never refers to other Fusion objects. It uses the same groups, names and order as the menus of the event editor.
 
-**Text areas:** the names of all text areas, with the buttons Create, Duplicate, Delete, Up and Down. Create makes one with the standard settings and places it below the last one. Duplicate copies everything, raises the number at the end of the name (`menu1` becomes `menu2`), and places the copy directly below the original. At least one text area must remain.
+**Text areas:** the names of all text areas, with the buttons Add, Duplicate, Remove, Up and Down. Add makes one with the standard settings and places it below the last one. Duplicate copies everything, raises the number at the end of the name (`menu1` becomes `menu2`), and places the copy directly below the original. At least one text area must remain.
 
 **Fonts in this object:** a second list with the buttons Add and Remove. A font is stored in the object once, however many text areas use it. Adding a font with the name of one that is there replaces it. Text areas that used a removed font get the built-in one.
+
+**Icons in this object:** a third list, with a small picture and the name of each icon, and the buttons Add and Remove. Add takes several files at once. An icon with the name of one that is there replaces it.
 
 **Settings of the selected text area**
 
 | Group | Setting | Type |
 | --- | --- | --- |
-| Text areas | Show at start | checkbox, on by default |
-| Text | (no label) | text, several lines; tags allowed |
+| Text | Show at start | checkbox, on by default |
+| | (no label) | text, several lines; tags allowed |
 | Typing and pages | Typing speed | number, frames per letter, decimals allowed; 0 = all at once |
 | | Page scroll | number of frames; 0 (default) = the new page appears at once; only with auto size off |
 | | Waiting symbol | text, empty by default; empty means no symbol |
@@ -248,6 +283,9 @@ Settings that have no effect with the current choices are grayed out, for exampl
 | Shake | `[shake=1,4]...[/shake]` |
 | Typing speed | `[speed=6]...[/speed]` |
 | Ruby | `[ruby=small text]...[/ruby]` |
+| Button, a menu with the buttons of the object and their pictures | `[button=jump]` |
+| Icon, a menu with the icons of the object and their pictures | `[icon=coin]` |
+| Space without line break | `[space]` |
 | Wait for Continue | `[wait]` |
 | Wait 30 frames | `[wait=30]` |
 | New page | `[page]` |
@@ -259,21 +297,22 @@ Settings that have no effect with the current choices are grayed out, for exampl
 
 - Off unless the user types something in the field. Without it, nothing is drawn and nothing else changes.
 - Shown exactly while “Text is waiting for Continue” (4.5) is true, and hidden otherwise. The events are raised as usual, so users can still show their own object instead.
-- Placed at its position inside the padding, moved by its offset. It can leave the text area, for example to stand on the edge of the user’s own dialog box. If the last visible line of the text reaches that place, the symbol stands directly after the text instead.
+- Placed at its position inside the padding, moved by its offset. It can leave the text area, for example to stand on the edge of the user’s own dialog box. It always stays where it was put, also when the text gets there. The user then moves it with the offset.
 - “After the text” is directly after the last visible letter, also at a `[wait]` in the middle of a page.
-- Uses the text area’s font, size, color, outline and shadow. The tags `color`, `size`, `wave` and `shake` work in it. Other tags are ignored and reported in the debugger.
+- Uses the text area’s font, size, color, outline and shadow. The tags `color`, `size`, `wave`, `shake`, `icon`, `button` and `space` work in it. Other tags are ignored and reported in the debugger.
 - Never affects line breaks, pages, the size of the area, or the text expressions.
 
 **Preview**
 
 - Shows the selected text area with its text, drawn by the same core as in the game.
 - Zoom steps: 25 %, 50 %, 100 %, 200 %, 300 %, 400 %. From 100 % up, every pixel matches the game. **Fit** picks the largest step that shows the whole area. Drag to pan when the area is larger than the preview.
-- **Play** runs typing, effects and page changes as in the game. A click in the preview works as Continue.
+- Buttons are shown for the “Controller at start” (4.9).
+- **Play** runs typing, effects, animated pictures and page changes as in the game. A click in the preview works as Continue.
 - The background color of the preview can be changed, so that white and black text can both be seen. This is not saved in the object.
 
 **OK** saves all changes. **Cancel** discards all changes since the window was opened.
 
-**Storage.** The settings and the fonts are saved inside the object, with a version number, little-endian, readable by every runtime (`core/settings.cpp`). A later version adds its settings at the end of each text area. Older data simply ends before them, and they keep their standard values. Data of the first test builds (version 1 of the data) can still be read.
+**Storage.** The settings, fonts, icons and buttons are saved inside the object, with a version number, little-endian, readable by every runtime (`core/saved_data.cpp`). A later version adds its settings at the end of each text area. Older data simply ends before them, and they keep their standard values. Data of the first test builds (version 1 of the data) can still be read.
 
 ### 4.4 Actions
 
@@ -307,6 +346,9 @@ Settings that have no effect with the current choices are grayed out, for exampl
 | | Set padding | name, pixels |
 | | Set outline | name, on/off, color |
 | | Set shadow | name, color, offset x, offset y; offset 0, 0 means no shadow |
+| Buttons | Set controller | name of a controller in the Buttons window |
+| | Set button | button, controller (empty = the one that is shown), name of a picture of that controller |
+| | Reset buttons | none; undoes every Set button |
 
 **Same settings in the window and in actions.** Every setting in the Text areas window can also be changed during the game, except the name. The submenus have the same names and the same order as the groups of the window. When a setting is added to one, add it to the other.
 
@@ -328,6 +370,13 @@ Settings that have no effect with the current choices are grayed out, for exampl
 - During a page scroll, complete the scroll at once.
 - Do nothing in a hidden text area and while typing is paused.
 - Ignore Continue in the same frame as the text was set. Otherwise the key press that opens a dialog also skips its first page.
+
+**Buttons**
+
+- These actions are for the whole object, so they have no name of a text area. They hold until the frame ends.
+- Which controller the player uses is up to the events, because a game decides this in its own way.
+- Set controller with the controller that is shown does nothing, so it is safe in an “Always” event.
+- A controller, button or picture that does not exist changes nothing and is reported in the debugger.
 
 **Other rules**
 
@@ -408,6 +457,27 @@ The Text areas window has a typed text area `dialog`, not shown at start, and `m
 
 Every parameter prompt explains itself, for example “Alignment (0 = left, 1 = center, 2 = right)”. Actions that take a number as a choice repeat its meaning in the event text, so that a finished event can be read without opening it. Keep prompts under 70 characters and event texts under 90, because Fusion has shown a very long prompt as blank. The build checks this.
 
+### 4.9 Buttons window
+
+- **Controllers:** the list of controllers, each with the number of its pictures. **Add folder...** adds one from a folder: the folder is the name of the controller, and each .png and .gif file in it a picture. A folder without pictures, but with folders that have some, adds a controller for each of those. Adding a controller that is there adds its pictures, and replaces those with the same name. **Remove** removes a controller with its pictures.
+- **Controller at start:** the one that is shown until an event sets another one, also in the preview of the Text areas window.
+- **Buttons:** a table with a row for each button and a column for each controller. A cell shows the picture and its name, or “! missing” in red. **Add** makes a button and lets the user type its name, **Rename** and **Remove** are for the selected one. Beside them stands the tag of the selected button. The window refuses empty and duplicate names, and names with a `]`.
+- **Pictures:** the pictures of the controller of the selected cell. A click on one uses it. **Find** shows only those with the typed letters in their name.
+- **Sample:** a text, as each controller shows it, one below the other. The text and the **Font** beside it are only for trying, and are not saved.
+- Below, the window lists the cells without a picture. This is no error: OK works anyway.
+- **OK** saves all changes, **Cancel** discards them.
+
+### 4.10 Import/Export window
+
+Takes the fonts, icons and buttons of an object to another object or game. Text areas are not part of it.
+
+- **Export** shows what is in the object, and saves all of it in one `.pixelkit` file.
+- **Import** shows what is in the chosen file, and what will happen: what is new, and what is replaced because the object has something with the same name. Everything else in the object stays. Nothing changes before the user clicks **Import**.
+- The table of buttons is joined cell by cell: a picture that the file has for a button on a controller replaces the one in the object. The “Controller at start” stays, unless the object has no controllers yet.
+- Import is done at once, and **Close** only closes the window.
+
+A `.pixelkit` file has the magic `PXTK` and the same parts as the saved object (`core/saved_data.cpp`). A damaged file is refused with a message.
+
 ## 5. Architecture, drawing and ports
 
 **The core draws, the platform shows.** The core parses tags, lays out, pages, keeps timing and draws each text area into its own image: 32-bit color with alpha. The platform code only puts that finished image on screen at normal size. It never scales, rotates or tints it. The one exception are Fusion’s own effects (the Effects tab), if the user chooses one; they apply to the whole object. This keeps each port small, and makes sharpness independent of the platform.
@@ -452,7 +522,7 @@ There is one core, in C++. For HTML5 it is converted to JavaScript with Emscript
 
 **The object covers the window.** While the game runs, the object is as large as the game window, because Fusion draws an object only when its rectangle can be seen. It has an empty collision mask, so nothing collides with it.
 
-**In the editor.** The Text areas window uses the same C++ core as the Windows runtime, so the preview cannot differ from the game. The window runs inside Fusion’s own process, and a crash there could close Fusion and lose unsaved work. Check all input, and never let an error leave the window’s code.
+**In the editor.** The windows use the same C++ core as the Windows runtime, so the preview cannot differ from the game. They run inside Fusion’s own process, and a crash there could close Fusion and lose unsaved work. Check all input, and never let an error leave a window’s code.
 
 **Scaling the whole game.** A game window stretched by a non-whole factor can blur or distort any text, and the extension cannot prevent it. Test how each runtime scales its frame, and document the settings that keep pixels sharp.
 
@@ -486,7 +556,7 @@ There is one core, in C++. For HTML5 it is converted to JavaScript with Emscript
 - Set text with the same long text in an “Always” event holds 60 fps.
 - Setting long texts 1,000 times in a row does not make memory use grow.
 
-**Not in version 1:** saving the state of texts, showing or dragging several text areas at once in the window, fade, pop and slide-in reveals, inline icons, gradients, named styles, a message backlog, a maximum for auto size.
+**Not in version 1:** saving the state of texts, showing or dragging several text areas at once in the window, fade, pop and slide-in reveals, gradients, named styles, a message backlog, a maximum for auto size.
 
 ### Open questions
 
@@ -530,3 +600,12 @@ There is one core, in C++. For HTML5 it is converted to JavaScript with Emscript
 - 4.5: new condition “Object overlaps text area”. “Text area is visible” is now “Text area is shown”.
 - 4.6: `PlainText$` is now `IgnoreTags$`.
 - The numbers of the actions, conditions and expressions changed, so events made with the first test builds have to be made again.
+
+**Version 6: icons and buttons**
+
+- 3.7, 4.9: icons and buttons, two new kinds of pictures in a text, with the Buttons window and three actions.
+- 4.10: the Import/Export window and the `.pixelkit` file.
+- 3.1, 3.2: the tag `[space]`, for a space where the line must not break and no sentence ends.
+- 3.2: larger letters only make a line higher when they need it. Before, a line got the full line height of its largest letter.
+- 4.2: three properties instead of one. Objects made with earlier test builds lose their text areas and fonts once, because Fusion’s data for them is made anew. Events keep working.
+- 4.3: the waiting symbol stays where it was put. Before, it moved away from the text. “Create” and “Delete” are now “Add” and “Remove”, and “Show at start” is in the group Text.

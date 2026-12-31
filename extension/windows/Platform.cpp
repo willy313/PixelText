@@ -1,7 +1,6 @@
 // The Windows version of Platform.hpp: Fusion's runtime structures, its graphics surfaces (cSurface), and files.
 #ifdef _WIN32
 #include "Common.hpp"
-#include "core/layout.h"
 #include <algorithm>
 #include <cstring>
 #include <fstream>
@@ -36,6 +35,8 @@ Point mouse(RunHeader* game)
 	const auto inGame = [](int pixel, int gameSize, int windowSize) { return static_cast<int>(floorDivide(static_cast<std::int64_t>(pixel) * gameSize, windowSize)); };
 	return { visible.left + inGame(place.x, visible.width(), client.right), visible.top + inGame(place.y, visible.height(), client.bottom) };
 }
+
+int framesPerSecond(RunHeader* game) { return static_cast<int>(game->get_App()->hdr.gaFrameRate); }
 
 bool followsFrame(RunObjectMultiPlatPtr object)
 {
@@ -121,9 +122,9 @@ bool readFile(RunHeader* game, const std::string& path, std::string& contents)
 
 // ---- Drawing ----
 
-// Fusion keeps the colors (blue, green, red) and the alpha of a picture in two separate buffers. A negative pitch means that
+// Fusion keeps the colors (blue, green, red) and the alpha of an image in two separate buffers. A negative pitch means that
 // the rows are stored from the bottom up.
-Picture::Picture(RunHeader* game, const Image& image)
+ScreenImage::ScreenImage(RunHeader* game, const Image& image)
 {
 	surface = std::make_unique<DarkEdif::Surface>(game, true, false, static_cast<std::size_t>(image.width), static_cast<std::size_t>(image.height), true);
 	cSurface& target = *surface->surf;
@@ -150,7 +151,7 @@ Picture::Picture(RunHeader* game, const Image& image)
 	surface->WasAltered();
 }
 
-void Picture::draw(DarkEdif::Surface& target, int left, int top) const
+void ScreenImage::draw(DarkEdif::Surface& target, int left, int top) const
 {
 	const Rect whole{ left, top, left + static_cast<int>(surface->GetWidth()), top + static_cast<int>(surface->GetHeight()) };
 	const Rect shown = common(whole, { 0, 0, static_cast<int>(target.GetWidth()), static_cast<int>(target.GetHeight()) });
