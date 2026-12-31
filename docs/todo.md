@@ -16,7 +16,8 @@ one is built, move it into `spec.md` and `user-guide.md`, and take it off this l
 
 ## Text areas window
 
-- [ ] The button **Create** becomes **New**. The action keeps the name "Create text area".
+- [ ] The buttons **Create** and **Delete** become **Add** and **Remove**, like the ones below the fonts. The actions keep the
+      names "Create text area" and "Delete text area".
 - [ ] **Show at start** moves into the group "Text", to the left of Insert tag. The actions Show and Hide text area stay in the
       folder "Text areas".
 - [ ] The fields Typing speed, Page scroll and Waiting symbol get about three times as wide, and the list for the position of
