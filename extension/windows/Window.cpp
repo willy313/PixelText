@@ -198,7 +198,9 @@ bool Window::onMessage(UINT message, WPARAM wParam, LPARAM lParam)
 		makeControls();
 		return false;                   // makeControls() sets the focus
 	case WM_COMMAND:
-		onCommand(LOWORD(wParam), HIWORD(wParam));
+		// The field to rename something in a table has the same number as the OK button, and tells about each letter
+		if (LOWORD(wParam) != IDOK || HIWORD(wParam) == BN_CLICKED)
+			onCommand(LOWORD(wParam), HIWORD(wParam));
 		return true;
 	case WM_NOTIFY:
 		SetWindowLongPtrW(window, DWLP_MSGRESULT, onNotify(*reinterpret_cast<NMHDR*>(lParam)));

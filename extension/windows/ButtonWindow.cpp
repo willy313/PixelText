@@ -292,7 +292,7 @@ void ButtonWindow::showPictures()
 			if (lowerCase(picture->name).find(wanted) != std::string::npos)
 				shownPictures.push_back(picture);
 	setPictures(box, LVSIL_NORMAL, shownPictures, gridPicture);
-	ListView_SetIconSpacing(box, gridPicture.cx + 12, gridPicture.cy + 26);
+	ListView_SetIconSpacing(box, gridPicture.cx + 12, gridPicture.cy + 40);      // room for a name of two lines
 	for (std::size_t i = 0; i < shownPictures.size(); ++i)
 	{
 		setCell(box, static_cast<int>(i), 0, shownPictures[i]->name, static_cast<int>(i));
