@@ -461,8 +461,8 @@ Every parameter prompt explains itself, for example “Alignment (0 = left, 1 = 
 
 - **Controllers:** the list of controllers, each with the number of its pictures. **Add folder...** adds one from a folder: the folder is the name of the controller, and each .png and .gif file in it a picture. A folder without pictures, but with folders that have some, adds a controller for each of those. Adding a controller that is there adds its pictures, and replaces those with the same name. **Remove** removes a controller with its pictures.
 - **Controller at start:** the one that is shown until an event sets another one, also in the preview of the Text areas window.
-- **Buttons:** a table with a row for each button and a column for each controller. A cell shows the picture and its name, or “! missing” in red. **Add** makes a button and lets the user type its name, **Rename** and **Remove** are for the selected one. Beside them stands the tag of the selected button. The window refuses empty and duplicate names, and names with a `]`.
-- **Pictures:** the pictures of the controller of the selected cell. A click on one uses it. **Find** shows only those with the typed letters in their name.
+- **Buttons:** a table with a row for each button and a column for each controller. A cell shows the picture and its name, or “! missing” in red. **Add** makes a button and lets the user type its name, **Rename** and **Remove** are for the selected one. A double-click on a name renames it too. A click selects a cell at once, also the one with the name. Beside them stands the tag of the selected button. The window refuses empty and duplicate names, and names with a `]`.
+- **Pictures:** the pictures of the controller of the selected cell, and none while a name is selected. A click on one uses it. **Find** shows only those with the typed letters in their name.
 - **Sample:** a text, as each controller shows it, one below the other. The text and the **Font** beside it are only for trying, and are not saved.
 - Below, the window lists the cells without a picture. This is no error: OK works anyway.
 - **OK** saves all changes, **Cancel** discards them.

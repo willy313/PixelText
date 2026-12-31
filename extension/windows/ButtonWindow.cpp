@@ -19,7 +19,7 @@ enum Id : int
 {
 	ControllerBox = 100, AddFolder, RemoveController, AtStart,
 	Table, AddButton, RenameButton, RemoveButton, InText, NameTyped,
-	PictureGroup, Find, PictureBox,
+	PictureGroup, Find, PictureBox, PictureHint,
 	SampleText, SampleFont, SampleBox, Message,
 };
 
@@ -41,15 +41,18 @@ private:
 	void addController(const Path& folder, const std::vector<Path>& pictures);
 	void removeController();
 
-	// ---- The table: a row for each button, and a column for each controller ----
+	// ---- The table: a row for each button, with its name in column 0, and then a column for each controller ----
 	ButtonTable& table() { return kit.buttons; }
 	Button* currentButton() { return row < table().buttons.size() ? &table().buttons[row] : nullptr; }
-	Controller* currentController() { return column < table().controllers.size() ? &table().controllers[column] : nullptr; }
+	Controller* currentController() { return column > 0 && column <= table().controllers.size() ? &table().controllers[column - 1] : nullptr; }
 	void showTable();
 	void selectCell(std::size_t newRow, std::size_t newColumn);
+	RECT cellPlace(std::size_t ofRow, std::size_t ofColumn) const;
+	void scrollToCell();
 	void drawRow(const NMLVCUSTOMDRAW& draw);
-	void drawCell(HDC target, RECT place, const Button& button, const Controller& controller, bool chosen);
-	void renameButton() { SetFocus(control(Table)); ListView_EditLabel(control(Table), static_cast<int>(row)); }
+	static void drawBackground(HDC target, RECT place, COLORREF color, bool chosen);
+	void drawPictureCell(HDC target, RECT place, const Button& button, const Controller& controller, bool chosen);
+	void renameButton(std::size_t renamedRow);
 	void useNewName(std::size_t namedRow);
 
 	// ---- The pictures for the selected cell ----
@@ -59,13 +62,46 @@ private:
 	void afterChange();         // shows the sample and the missing pictures
 	void drawSampleBox(const DRAWITEMSTRUCT& item);
 
-	std::size_t row = 0, column = 0;                                // the selected cell
+	std::size_t row = 0, column = 1;                                // the selected cell
 	std::vector<std::shared_ptr<const Picture>> shownPictures;      // the ones that match Find
 	std::string newName;                                            // that the user has just typed
 	bool ownSample = false;                                         // the user has typed a sample
 };
 
 // ---- Making the controls ----
+
+// Changes how the table of buttons answers to the user, because one cell is selected and not a whole row:
+// - It tells about a click when the mouse button goes down, and about a double-click. Windows waits until the button is
+//   released, and starts renaming after a slow second click.
+// - The arrow keys left and right only tell that they were pressed. Windows would scroll.
+static LRESULT CALLBACK answerAsCells(HWND table, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
+{
+	const auto tell = [table](UINT code, auto& what)
+	{
+		what.hdr = { table, static_cast<UINT_PTR>(GetDlgCtrlID(table)), code };
+		SendMessageW(GetParent(table), WM_NOTIFY, what.hdr.idFrom, reinterpret_cast<LPARAM>(&what));
+	};
+	if (message == WM_LBUTTONDOWN || message == WM_LBUTTONDBLCLK)
+	{
+		SetFocus(table);            // also ends the renaming of another button
+		LVHITTESTINFO place{};
+		place.pt = { static_cast<short>(LOWORD(lParam)), static_cast<short>(HIWORD(lParam)) };
+		ListView_SubItemHitTest(table, &place);
+		NMITEMACTIVATE cell{};
+		cell.iItem = place.iItem;
+		cell.iSubItem = place.iSubItem;
+		tell(message == WM_LBUTTONDOWN ? NM_CLICK : NM_DBLCLK, cell);
+		return 0;
+	}
+	if (message == WM_KEYDOWN && (wParam == VK_LEFT || wParam == VK_RIGHT))
+	{
+		NMLVKEYDOWN key{};
+		key.wVKey = static_cast<WORD>(wParam);
+		tell(LVN_KEYDOWN, key);
+		return 0;
+	}
+	return DefSubclassProc(table, message, wParam, lParam);
+}
 
 void ButtonWindow::makeControls()
 {
@@ -79,9 +115,9 @@ void ButtonWindow::makeControls()
 	make(AtStart, L"COMBOBOX", "", dropDown, { 8, 200, 100, 120 }, "What the texts show until an event uses Set controller");
 
 	make(0, L"BUTTON", "Buttons", BS_GROUPBOX, { 116, 4, 256, 214 });
-	makeTable(Table, LVS_REPORT | LVS_EDITLABELS | LVS_NOSORTHEADER, { 122, 16, 244, 178 }, {}, "Click a cell, then a picture on the right.");
+	SetWindowSubclass(makeTable(Table, LVS_REPORT | LVS_EDITLABELS | LVS_NOSORTHEADER, { 122, 16, 244, 178 }, {}), answerAsCells, 0, 0);
 	make(AddButton, L"BUTTON", "&Add", pushButton, { 122, 199, 42, buttonHeight }, "Adds something that the player can do, such as jump");
-	make(RenameButton, L"BUTTON", "Re&name", pushButton, { 168, 199, 42, buttonHeight });
+	make(RenameButton, L"BUTTON", "Re&name", pushButton, { 168, 199, 42, buttonHeight }, "You can also double-click the name");
 	make(RemoveButton, L"BUTTON", "&Remove", pushButton, { 214, 199, 42, buttonHeight });
 	make(InText, L"STATIC", "", SS_CENTERIMAGE | SS_ENDELLIPSIS | SS_NOPREFIX, { 262, 199, 104, buttonHeight });
 
@@ -89,7 +125,7 @@ void ButtonWindow::makeControls()
 	make(0, L"STATIC", "Find", SS_CENTERIMAGE, { 386, 16, 20, controlHeight });
 	make(Find, L"EDIT", "", ES_AUTOHSCROLL | WS_TABSTOP, { 408, 16, 158, controlHeight });
 	makeTable(PictureBox, LVS_ICON | LVS_AUTOARRANGE, { 386, 32, 180, 162 }, {});
-	make(0, L"STATIC", "Click a picture to use it.", SS_CENTERIMAGE, { 386, 199, 180, buttonHeight });
+	make(PictureHint, L"STATIC", "", SS_CENTERIMAGE, { 386, 199, 180, buttonHeight });
 
 	make(0, L"BUTTON", "Sample", BS_GROUPBOX, { 8, 222, 564, 87 });
 	make(SampleText, L"EDIT", sampleText(table()), ES_AUTOHSCROLL | WS_TABSTOP, { 14, 233, 440, controlHeight }, "Try your buttons in a text. It is not saved.");
@@ -145,6 +181,7 @@ void ButtonWindow::addFolder()
 			addFrom(inside);
 	if (!found)
 		showProblem("There are no .png or .gif pictures in this folder.");
+	column = std::max<std::size_t>(column, 1);      // shows the pictures of a controller
 	showControllers();
 	showTable();
 }
@@ -182,7 +219,7 @@ void ButtonWindow::showTable()
 	for (std::size_t i = 0; i < table().buttons.size(); ++i)
 		setCell(list, static_cast<int>(i), 0, table().buttons[i].name);
 	filling = false;
-	selectCell(std::min(row, std::max<std::size_t>(table().buttons.size(), 1) - 1), std::min(column, std::max<std::size_t>(table().controllers.size(), 1) - 1));
+	selectCell(std::min(row, std::max<std::size_t>(table().buttons.size(), 1) - 1), std::min(column, table().controllers.size()));
 	afterChange();
 }
 
@@ -197,54 +234,79 @@ void ButtonWindow::selectCell(std::size_t newRow, std::size_t newColumn)
 	if (isAnother)
 		writeText(control(Find), "");
 	if (button)
+	{
 		selectRow(control(Table), static_cast<int>(row));
+		scrollToCell();
+	}
 	filling = false;
 	InvalidateRect(control(Table), nullptr, FALSE);
 	EnableWindow(control(RenameButton), button != nullptr);
 	EnableWindow(control(RemoveButton), button != nullptr);
 	writeText(control(InText), button ? "In text: [button=" + button->name + "]" : "");
 	writeText(control(PictureGroup), button && controller ? "\"" + button->name + "\" on " + controller->name : controller ? controller->name : "Pictures");
+	writeText(control(PictureHint), controller ? "Click a picture to use it." : "First click the cell of a controller.");
+	EnableWindow(control(Find), controller != nullptr);
 	showPictures();
+}
+
+RECT ButtonWindow::cellPlace(std::size_t ofRow, std::size_t ofColumn) const
+{
+	RECT place;
+	ListView_GetSubItemRect(control(Table), static_cast<int>(ofRow), static_cast<int>(ofColumn), LVIR_BOUNDS, &place);
+	if (ofColumn == 0)              // Windows gives the whole row
+		place.right = place.left + ListView_GetColumnWidth(control(Table), 0);
+	return place;
+}
+
+// Windows has scrolled to the row already
+void ButtonWindow::scrollToCell()
+{
+	RECT visible;
+	GetClientRect(control(Table), &visible);
+	const RECT place = cellPlace(row, column);
+	if (place.left < 0)
+		ListView_Scroll(control(Table), place.left, 0);
+	else if (place.right > visible.right)
+		ListView_Scroll(control(Table), place.right - visible.right, 0);
 }
 
 // The table is drawn here and not by Windows, because one cell is selected and not a whole row
 void ButtonWindow::drawRow(const NMLVCUSTOMDRAW& draw)
 {
-	const HWND list = control(Table);
+	const HDC target = draw.nmcd.hdc;
 	const std::size_t drawnRow = draw.nmcd.dwItemSpec;
 	if (drawnRow >= table().buttons.size())
 		return;
 	const Button& button = table().buttons[drawnRow];
-	SetBkMode(draw.nmcd.hdc, TRANSPARENT);
-	RECT name;
-	ListView_GetItemRect(list, static_cast<int>(drawnRow), &name, LVIR_LABEL);
-	FillRect(draw.nmcd.hdc, &name, GetSysColorBrush(COLOR_WINDOW));
+	const auto isChosen = [&](std::size_t drawnColumn) { return drawnRow == row && drawnColumn == column; };
+	SetBkMode(target, TRANSPARENT);
+	RECT name = cellPlace(drawnRow, 0);
+	drawBackground(target, name, isChosen(0) ? lightBlue : GetSysColor(COLOR_WINDOW), isChosen(0));
 	InflateRect(&name, -6, 0);
-	SetTextColor(draw.nmcd.hdc, GetSysColor(COLOR_WINDOWTEXT));
-	DrawTextW(draw.nmcd.hdc, wide(button.name).c_str(), -1, &name, DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+	SetTextColor(target, GetSysColor(COLOR_WINDOWTEXT));
+	DrawTextW(target, wide(button.name).c_str(), -1, &name, DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
 	for (std::size_t i = 0; i < table().controllers.size(); ++i)
-	{
-		RECT place;
-		ListView_GetSubItemRect(list, static_cast<int>(drawnRow), static_cast<int>(i) + 1, LVIR_BOUNDS, &place);
-		drawCell(draw.nmcd.hdc, place, button, table().controllers[i], drawnRow == row && i == column);
-	}
+		drawPictureCell(target, cellPlace(drawnRow, i + 1), button, table().controllers[i], isChosen(i + 1));
 }
 
-void ButtonWindow::drawCell(HDC target, RECT place, const Button& button, const Controller& controller, bool chosen)
+void ButtonWindow::drawBackground(HDC target, RECT place, COLORREF color, bool chosen)
 {
-	const auto picture = table().picture(button, controller);
-	const HBRUSH background = CreateSolidBrush(!picture ? lightRed : chosen ? lightBlue : GetSysColor(COLOR_WINDOW)), frame = CreateSolidBrush(blue);
+	const HBRUSH background = CreateSolidBrush(color), frame = CreateSolidBrush(blue);
 	FillRect(target, &place, background);
 	if (chosen)
 	{
 		FrameRect(target, &place, frame);
 		InflateRect(&place, -1, -1);
 		FrameRect(target, &place, frame);
-		InflateRect(&place, 1, 1);
 	}
 	DeleteObject(background);
 	DeleteObject(frame);
+}
 
+void ButtonWindow::drawPictureCell(HDC target, RECT place, const Button& button, const Controller& controller, bool chosen)
+{
+	const auto picture = table().picture(button, controller);
+	drawBackground(target, place, !picture ? lightRed : chosen ? lightBlue : GetSysColor(COLOR_WINDOW), chosen);
 	place.left += 6;
 	place.right -= 4;
 	if (picture)
@@ -255,6 +317,13 @@ void ButtonWindow::drawCell(HDC target, RECT place, const Button& button, const 
 	}
 	SetTextColor(target, picture ? GetSysColor(COLOR_WINDOWTEXT) : red);
 	DrawTextW(target, picture ? wide(picture->name).c_str() : L"! missing", -1, &place, DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+}
+
+void ButtonWindow::renameButton(std::size_t renamedRow)
+{
+	selectCell(renamedRow, 0);
+	SetFocus(control(Table));
+	ListView_EditLabel(control(Table), static_cast<int>(renamedRow));
 }
 
 // The name was typed in the table
@@ -270,8 +339,7 @@ void ButtonWindow::useNewName(std::size_t namedRow)
 	if (!problem.empty())
 	{
 		showProblem(problem);
-		selectCell(namedRow, column);
-		renameButton();
+		renameButton(namedRow);
 	}
 }
 
@@ -373,12 +441,11 @@ void ButtonWindow::onCommand(int id, int code)
 		break;
 	case AddButton:
 		table().addButton(freeName("button", [&](const std::string& name) { return table().findButton(name) != nullptr; }));
-		row = table().buttons.size() - 1;
 		showTable();
-		renameButton();
+		renameButton(table().buttons.size() - 1);
 		break;
 	case RenameButton:
-		renameButton();
+		renameButton(row);
 		break;
 	case NameTyped:
 		useNewName(static_cast<std::size_t>(code));
@@ -432,10 +499,14 @@ LRESULT ButtonWindow::onNotify(NMHDR& message)
 				selectCell(static_cast<std::size_t>(change.iItem), column);
 			break;
 		case NM_CLICK:
+		case NM_DBLCLK:
 		{
 			const auto& click = reinterpret_cast<const NMITEMACTIVATE&>(message);
-			if (click.iItem >= 0 && click.iSubItem > 0)
-				selectCell(static_cast<std::size_t>(click.iItem), static_cast<std::size_t>(click.iSubItem) - 1);
+			if (click.iItem < 0)
+				break;
+			selectCell(static_cast<std::size_t>(click.iItem), static_cast<std::size_t>(click.iSubItem));
+			if (message.code == NM_DBLCLK && column == 0)
+				renameButton(row);
 			break;
 		}
 		case LVN_KEYDOWN:
@@ -443,7 +514,7 @@ LRESULT ButtonWindow::onNotify(NMHDR& message)
 			const WORD key = reinterpret_cast<const NMLVKEYDOWN&>(message).wVKey;
 			if (key == VK_LEFT && column > 0)
 				selectCell(row, column - 1);
-			if (key == VK_RIGHT && column + 1 < table().controllers.size())
+			if (key == VK_RIGHT && column < table().controllers.size())
 				selectCell(row, column + 1);
 			break;
 		}

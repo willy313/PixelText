@@ -90,7 +90,8 @@ changes when the player takes another controller.
 3. Click **Add folder...** and choose a folder. The folder is the name of the controller. If you choose the folder in which
    `xbox` and `keyboard` are, you get both.
 4. Click **Add** below the table and type what the player can do, such as `jump`.
-5. Click a cell of the table, then the picture for it on the right. The sample below shows a text on each controller.
+5. Click a cell of the table, then the picture for it on the right. Double-click a name to change it. The sample below shows a
+   text on each controller.
 6. Choose the **Controller at start**, and click **OK**.
 
 Your events tell which controller the player uses:
