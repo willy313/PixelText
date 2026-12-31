@@ -17,14 +17,15 @@ static bool edit(mv* mV, EDITDATA*& edPtr, const std::function<bool(void* parent
 
 bool editTextAreas(mv* mV, EDITDATA*& edPtr) { return edit(mV, edPtr, showAreaWindow); }
 
-// DarkEdif gives the title in small letters
 bool editProperty(mv* mV, EDITDATA*& edPtr, const std::string& title)
 {
-	if (sameName(title, "Buttons"))
+	if (title == "Text areas")
+		return editTextAreas(mV, edPtr);
+	if (title == "Buttons")
 		return edit(mV, edPtr, [](void* parent, Project& project) { return showButtonWindow(parent, project.kit); });
-	if (sameName(title, "Import/Export"))
+	if (title == "Import/Export")
 		return edit(mV, edPtr, [](void* parent, Project& project) { return showKitWindow(parent, project.kit); });
-	return editTextAreas(mV, edPtr);
+	return false;
 }
 
 #endif

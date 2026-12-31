@@ -432,7 +432,7 @@ TEST("Each button in the Properties panel opens its own window")
 	userInAreaWindow = [&](Project&) { return opened += "areas ", false; };
 	userInButtonWindow = [&](Kit& kit) { return opened += "buttons ", kit.buttons.addButton("jump"), true; };
 	userInKitWindow = [&](Kit& kit) { return opened += "kit ", kit.icons.add(square("coin", 4, 0xFF0000)), true; };
-	for (const char* title : { "text areas", "buttons", "import/export" })      // as DarkEdif gives them
+	for (const char* title : { "Text areas", "Buttons", "Import/Export", "" })
 		editProperty(&editor, object.data, title);
 	CHECK_EQUAL(opened, "areas buttons kit ");
 	std::string error;
