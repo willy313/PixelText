@@ -5,10 +5,8 @@ beta may then have to be made again.
 
 ## Download
 
-| File | What it is |
-| --- | --- |
-| **Pixel-Text-….zip** | The extension, the font tool, the button and icon sheet slicer, and the user guide |
-| **Pixel-Text-example.mfa** | An example: colored and waving text, icons, pages, and buttons for four controllers |
+**Pixel-Text-….zip** has everything: the extension, the font tool, the button and icon sheet slicer, an example and the user
+guide.
 
 ## Install
 
@@ -18,19 +16,15 @@ beta may then have to be made again.
 
 The [user guide](https://github.com/willy313/PixelText/blob/HEAD/docs/user-guide.md) goes on from here.
 
+To see it at work, open `Examples/Pixel Text example.mfa` and run it: colored and waving text, icons, pages, and buttons that
+change with the controller. Its pictures were drawn for it. You can use them in your own games.
+
 ## The two tools
 
 Open `index.html` in their folders. They run in your browser, and your files are not uploaded anywhere.
 
 - **Font tool**: makes a font for Pixel Text from a `.ttf` or `.otf` pixel font.
 - **Button and icon sheet slicer**: cuts a sheet of controller buttons, keys or icons into named pictures for Pixel Text.
-
-## Credits for the example
-
-- Icons: https://lht-hhh.itch.io/gizmo-pixel-art
-- Buttons: https://vryell.itch.io/controller-keyboard-icons
-
-These pictures belong to their artists. Get them from their pages if you want to use them in your own game.
 
 ## Something is wrong?
 

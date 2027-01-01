@@ -9,6 +9,7 @@
 | `extension/windows/` | The Windows versions of `Platform.hpp` and of the three windows of the editor. `Window.hpp` is what they share. What they do without Windows is in `AreaFields`, `KitEditing` and `Preview` |
 | `font_tool/` | The web page that makes `.pixelfont` files |
 | `sheet_slicer/` | The web page that cuts a sheet of buttons or icons into pictures. It reads the letters on them (`letters.js`, `read.js`), names them (`names.js`, `groups.js`), and finds the grid and the styles (`sheet.js`) |
+| `examples/` | An example for Fusion. All pictures in it were drawn for it: only add pictures that may be passed on |
 | `tests/` | Tests. `tests/fusion/` has a small stand-in for the SDK, so that events and drawing are tested without Fusion |
 | `tools/` | Programs that help while working on it |
 | `ci/` | The script that puts the extension into the SDK |
@@ -66,7 +67,7 @@ two changes would break the objects that people already have:
 1. Describe it in `docs/release-notes.md`.
 2. On GitHub, open *Actions > Build > Run workflow* and type the version: `1.0.0-beta.2` for a beta, `1.0.0` for a final
    version. GitHub builds it and makes a draft under *Releases*.
-3. Try the files of the draft in Fusion. Add other files, such as an example, with *Edit*, and then click *Publish release*.
+3. Try the files of the draft in Fusion. Then click *Edit* and *Publish release*.
 
 Before the first final version, freeze the numbers of the menus (see above).
 

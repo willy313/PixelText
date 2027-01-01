@@ -7,6 +7,8 @@
    the ones that are there.
 3. Start Fusion. The object is in *Insert > New object* under the name **Pixel Text**.
 
+To see what it can do, open `Pixel Text example.mfa` from the folder `Examples` of the download.
+
 ## Your first text
 
 1. Insert a **Pixel Text** object in a frame and run the frame. The text of the new object is typed in the top left corner,
