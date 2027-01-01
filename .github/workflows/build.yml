@@ -3,6 +3,9 @@ name: Build
 on:
   push:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Makes a draft of a release with this version, such as 1.0.0-beta.2. Empty: only builds"
   schedule:
     # Every Monday, with the newest version of the SDK: shows early what an update of the SDK would break
     - cron: "17 5 * * 1"
@@ -70,16 +73,16 @@ jobs:
           path: sdk/MFX/**
           if-no-files-found: error
 
-  # A tag such as v1.0.0-beta.1 makes a draft of a release. Only the owners see it, until one of them publishes it on GitHub.
+  # Only the owners see the draft, until one of them publishes it on GitHub
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: inputs.version != ''
     needs: [test, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ github.ref_name }}
+      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -87,7 +90,7 @@ jobs:
           name: Pixel Text for Fusion
           path: download
       - run: |
-          (cd download && zip -r "../Pixel-Text-${VERSION#v}.zip" .)
+          (cd download && zip -r "../Pixel-Text-$VERSION.zip" .)
           beta=$([[ "$VERSION" == *-* ]] && echo --prerelease || true)
-          gh release create "$VERSION" "Pixel-Text-${VERSION#v}.zip" --verify-tag --draft $beta \
-            --title "Pixel Text ${VERSION#v}" --notes-file docs/release-notes.md
+          gh release create "v$VERSION" "Pixel-Text-$VERSION.zip" --target "$GITHUB_SHA" --draft $beta \
+            --title "Pixel Text $VERSION" --notes-file docs/release-notes.md

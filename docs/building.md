@@ -64,7 +64,8 @@ two changes would break the objects that people already have:
 ## Making a release
 
 1. Describe it in `docs/release-notes.md`.
-2. Push a tag: `v1.0.0-beta.2` for a beta, `v1.0.0` for a final version. GitHub builds it and makes a draft under *Releases*.
+2. On GitHub, open *Actions > Build > Run workflow* and type the version: `1.0.0-beta.2` for a beta, `1.0.0` for a final
+   version. GitHub builds it and makes a draft under *Releases*.
 3. Try the files of the draft in Fusion. Add other files, such as an example, with *Edit*, and then click *Publish release*.
 
 Before the first final version, freeze the numbers of the menus (see above).
