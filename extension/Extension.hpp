@@ -82,24 +82,24 @@ public:
 	bool ObjectOverlaps(int objects, const TCHAR* area);   // the number of the objects' type or qualifier in Fusion's list
 
 	// ---- Expressions (Expressions.cpp) ----
-	const TCHAR* EventArea();
+	const TCHAR* TextAreaOfEvent();
 
 	int TextWidth(const TCHAR* area);
 	int TextHeight(const TCHAR* area);
-	int LineCount(const TCHAR* area);
+	int NumberOfLines(const TCHAR* area);
 	int LineY(const TCHAR* area, int line);
 	const TCHAR* IgnoreTags(const TCHAR* text);
 
-	int VisibleLetters(const TCHAR* area);
-	const TCHAR* LastLetter(const TCHAR* area);
-	int Page(const TCHAR* area);
-	int PageCount(const TCHAR* area);
-	const TCHAR* CallName();
+	int NumberOfLettersShown(const TCHAR* area);
+	const TCHAR* LastTypedLetter(const TCHAR* area);
+	int CurrentPage(const TCHAR* area);
+	int NumberOfPages(const TCHAR* area);
+	const TCHAR* NameInCallTag();
 
-	int AreaX(const TCHAR* area);
-	int AreaY(const TCHAR* area);
-	int AreaWidth(const TCHAR* area);
-	int AreaHeight(const TCHAR* area);
+	int TextAreaX(const TCHAR* area);
+	int TextAreaY(const TCHAR* area);
+	int TextAreaWidth(const TCHAR* area);
+	int TextAreaHeight(const TCHAR* area);
 
 	// ---- What Fusion calls ----
 	REFLAG Handle();                             // once per frame

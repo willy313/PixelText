@@ -247,7 +247,7 @@
 				],
 				[
 					4,
-					"Y position of a line"
+					"Line Y position"
 				],
 				"---",
 				[
@@ -834,7 +834,7 @@
 		],
 		"Expressions": [
 			{
-				"Title": "EventArea$(",
+				"Title": "TextAreaOfEvent$(",
 				"Returns": "Text"
 			},
 			{
@@ -858,7 +858,7 @@
 				]
 			},
 			{
-				"Title": "LineCount(",
+				"Title": "NumberOfLines(",
 				"Returns": "Integer",
 				"Parameters": [
 					[
@@ -892,7 +892,7 @@
 				]
 			},
 			{
-				"Title": "VisibleLetters(",
+				"Title": "NumberOfLettersShown(",
 				"Returns": "Integer",
 				"Parameters": [
 					[
@@ -902,7 +902,7 @@
 				]
 			},
 			{
-				"Title": "LastLetter$(",
+				"Title": "LastTypedLetter$(",
 				"Returns": "Text",
 				"Parameters": [
 					[
@@ -912,7 +912,7 @@
 				]
 			},
 			{
-				"Title": "Page(",
+				"Title": "CurrentPage(",
 				"Returns": "Integer",
 				"Parameters": [
 					[
@@ -922,7 +922,7 @@
 				]
 			},
 			{
-				"Title": "PageCount(",
+				"Title": "NumberOfPages(",
 				"Returns": "Integer",
 				"Parameters": [
 					[
@@ -932,11 +932,11 @@
 				]
 			},
 			{
-				"Title": "CallName$(",
+				"Title": "NameInCallTag$(",
 				"Returns": "Text"
 			},
 			{
-				"Title": "AreaX(",
+				"Title": "TextAreaX(",
 				"Returns": "Integer",
 				"Parameters": [
 					[
@@ -946,7 +946,7 @@
 				]
 			},
 			{
-				"Title": "AreaY(",
+				"Title": "TextAreaY(",
 				"Returns": "Integer",
 				"Parameters": [
 					[
@@ -956,7 +956,7 @@
 				]
 			},
 			{
-				"Title": "AreaWidth(",
+				"Title": "TextAreaWidth(",
 				"Returns": "Integer",
 				"Parameters": [
 					[
@@ -966,7 +966,7 @@
 				]
 			},
 			{
-				"Title": "AreaHeight(",
+				"Title": "TextAreaHeight(",
 				"Returns": "Integer",
 				"Parameters": [
 					[

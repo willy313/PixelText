@@ -124,6 +124,7 @@ const std::vector<Tag> tagMenu{
 	{ "Button", "[button=", "]", Tag::AButton },
 	{ "Icon", "[icon=", "]", Tag::AnIcon },
 	{},
+	{ "Line break", "[br]" },
 	{ "Space without line break", "[space]" },
 	{ "Wait for Continue", "[wait]" },
 	{ "Wait 30 frames", "[wait=30]" },

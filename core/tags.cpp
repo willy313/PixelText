@@ -118,7 +118,7 @@ private:
 
 	bool applyPlainTag(const std::string& name)
 	{
-		if (name == "br")
+		if (name == "br" || name == "break")
 			addBreak(U'\n');
 		else if (name == "page")
 			addBreak(pageEnd);

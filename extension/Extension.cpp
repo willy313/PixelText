@@ -50,21 +50,21 @@ Extension::Extension(RunObject* const object, const EDITDATA* const edPtr, const
 	LinkCondition(8, IsOnLastPage);
 	LinkCondition(9, IsMouseOver);
 	LinkCondition(10, ObjectOverlaps);
-	LinkExpression(0, EventArea);
+	LinkExpression(0, TextAreaOfEvent);
 	LinkExpression(1, TextWidth);
 	LinkExpression(2, TextHeight);
-	LinkExpression(3, LineCount);
+	LinkExpression(3, NumberOfLines);
 	LinkExpression(4, LineY);
 	LinkExpression(5, IgnoreTags);
-	LinkExpression(6, VisibleLetters);
-	LinkExpression(7, LastLetter);
-	LinkExpression(8, Page);
-	LinkExpression(9, PageCount);
-	LinkExpression(10, CallName);
-	LinkExpression(11, AreaX);
-	LinkExpression(12, AreaY);
-	LinkExpression(13, AreaWidth);
-	LinkExpression(14, AreaHeight);
+	LinkExpression(6, NumberOfLettersShown);
+	LinkExpression(7, LastTypedLetter);
+	LinkExpression(8, CurrentPage);
+	LinkExpression(9, NumberOfPages);
+	LinkExpression(10, NameInCallTag);
+	LinkExpression(11, TextAreaX);
+	LinkExpression(12, TextAreaY);
+	LinkExpression(13, TextAreaWidth);
+	LinkExpression(14, TextAreaHeight);
 	// End of the links
 
 	areas.framesPerSecond = platform::framesPerSecond(rhPtr);

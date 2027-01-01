@@ -54,7 +54,7 @@ TEST("Unknown and wrong tags are shown as written and reported")
 
 TEST("Line breaks in every form")
 {
-	CHECK_EQUAL(plain(parseTags("a\r\nb\rc\nd[br]e\\nf")), "a/b/c/d/e/f");
+	CHECK_EQUAL(plain(parseTags("a\r\nb\rc\nd[br]e\\nf[break]g")), "a/b/c/d/e/f/g");
 	CHECK_EQUAL(plain(parseTags("a\\\\nb")), "a\\nb");
 	CHECK_EQUAL(plain(parseTags("C:\\temp")), "C:\\temp");
 	CHECK_EQUAL(plain(parseTags("a[page]b")), "a|b");

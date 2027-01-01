@@ -152,33 +152,34 @@ CONDITIONS = [
 	SEPARATOR,
 ]
 
+# The name of an expression has the words of its menu entry, in the same order: NumberOfLines for "Number of lines on this page"
 EXPRESSIONS = [
 	SEPARATOR,
 	menu("Text areas",
-		entry("EventArea", "Text area of this event", "EventArea$(", returns="Text")),
+		entry("TextAreaOfEvent", "Text area of this event", "TextAreaOfEvent$(", returns="Text")),
 	menu("Text",
 		entry("TextWidth", "Text width", "TextWidth(", AREA, returns="Integer"),
 		entry("TextHeight", "Text height", "TextHeight(", AREA, returns="Integer"),
 		SEPARATOR,
-		entry("LineCount", "Number of lines on this page", "LineCount(", AREA, returns="Integer"),
-		entry("LineY", "Y position of a line", "LineY(",
+		entry("NumberOfLines", "Number of lines on this page", "NumberOfLines(", AREA, returns="Integer"),
+		entry("LineY", "Line Y position", "LineY(",
 			AREA, integer("Line on the current page (1 = first)"), returns="Integer"),
 		SEPARATOR,
 		entry("IgnoreTags", "Ignore tags in text", "IgnoreTags$(",
 			text("Text in which [ ] are normal letters, such as a player's name"), returns="Text")),
 	menu("Typing and pages",
-		entry("VisibleLetters", "Number of letters shown so far", "VisibleLetters(", AREA, returns="Integer"),
-		entry("LastLetter", "Last typed letter", "LastLetter$(", AREA, returns="Text"),
+		entry("NumberOfLettersShown", "Number of letters shown so far", "NumberOfLettersShown(", AREA, returns="Integer"),
+		entry("LastTypedLetter", "Last typed letter", "LastTypedLetter$(", AREA, returns="Text"),
 		SEPARATOR,
-		entry("Page", "Current page", "Page(", AREA, returns="Integer"),
-		entry("PageCount", "Number of pages", "PageCount(", AREA, returns="Integer"),
+		entry("CurrentPage", "Current page", "CurrentPage(", AREA, returns="Integer"),
+		entry("NumberOfPages", "Number of pages", "NumberOfPages(", AREA, returns="Integer"),
 		SEPARATOR,
-		entry("CallName", "Name in the [call] tag", "CallName$(", returns="Text")),
+		entry("NameInCallTag", "Name in the [call] tag", "NameInCallTag$(", returns="Text")),
 	menu("Position and size",
-		entry("AreaX", "Text area X position", "AreaX(", AREA, returns="Integer"),
-		entry("AreaY", "Text area Y position", "AreaY(", AREA, returns="Integer"),
-		entry("AreaWidth", "Text area width", "AreaWidth(", AREA, returns="Integer"),
-		entry("AreaHeight", "Text area height", "AreaHeight(", AREA, returns="Integer")),
+		entry("TextAreaX", "Text area X position", "TextAreaX(", AREA, returns="Integer"),
+		entry("TextAreaY", "Text area Y position", "TextAreaY(", AREA, returns="Integer"),
+		entry("TextAreaWidth", "Text area width", "TextAreaWidth(", AREA, returns="Integer"),
+		entry("TextAreaHeight", "Text area height", "TextAreaHeight(", AREA, returns="Integer")),
 	SEPARATOR,
 ]
 
@@ -233,6 +234,15 @@ def check_lengths():
 		for _, prompt in item["parameters"]:
 			if len(prompt) >= LONGEST_PROMPT:
 				sys.exit(f"This prompt is too long: {prompt}")
+
+
+def check_expression_names():
+	for item in NUMBERED["Expressions"]:
+		words = re.findall("[A-Z][a-z]*", item["function"])
+		if not re.search(r"\b.*\b".join(words), item["label"], re.IGNORECASE):
+			sys.exit(f"The name {item['function']} does not have the words of its menu entry: {item['label']}")
+		if not re.fullmatch(re.escape(item["function"]) + (r"\$\(" if item["returns"] == "Text" else r"\("), item["title"]):
+			sys.exit(f"The expression {item['function']} is shown with another name: {item['title']}")
 
 
 def check_functions():
@@ -303,6 +313,7 @@ def linked_source():
 
 def main():
 	check_lengths()
+	check_expression_names()
 	check_functions()
 	files = {"DarkExt.json": dark_ext(), "MenuIds.hpp": menu_ids(), "Extension.cpp": linked_source()}
 	if "--release" in sys.argv:

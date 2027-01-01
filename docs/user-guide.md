@@ -53,7 +53,7 @@ The button **Insert tag** in the Text areas window puts a tag into the text, aro
 | `[wait]` | Stops until the player continues |
 | `[wait=30]` | Stops for 30 frames |
 | `[page]` | Goes on on a new page |
-| `[br]` | New line |
+| `[br]` or `[break]` | New line. Good for texts from a file, where each text is on one line |
 | `[call=door]` | Raises the event *On [call] tag reached*, with the name `door` |
 | `[ruby=かんじ]漢字[/ruby]` | Small text above other text; needs a ruby font |
 | `[icon=coin]` | An icon, see [below](#icons) |
@@ -85,7 +85,8 @@ A button is what the player presses. In your texts you write what it is **used f
 changes when the player takes another controller.
 
 1. Make a folder with pictures for each controller, for example `xbox` with `a.png`, `b.png` and `keyboard` with `space.png`,
-   `m.png`. Pixel Text has no pictures of its own. There are many free ones to find; check their license.
+   `m.png`. Pixel Text has no pictures of its own. There are many free ones to find; check their license. If they are all on
+   one sheet, [cut it](#cut-a-sheet-into-pictures) first.
 2. Select the object and click **Edit buttons** in its properties. The Buttons window opens.
 3. Click **Add folder...** and choose a folder. The folder is the name of the controller. If you choose the folder in which
    `xbox` and `keyboard` are, you get both.
@@ -108,6 +109,17 @@ Texts on the screen change at once, and the typing goes on where it was. If play
 button*: `Set button "jump" on controller "keyboard" to picture "m"`. *Reset buttons* goes back to the table.
 
 A hollow box in a text means that a picture is missing. The debugger tells which one.
+
+## Cut a sheet into pictures
+
+Buttons and icons often come as one large picture with all of them: a sheet. The *button and icon sheet slicer* cuts it into the
+files that Pixel Text needs. Your sheet is not uploaded anywhere.
+
+1. Open the file `index.html` in the folder `Button and icon sheet slicer` of the download, and drop your sheet on the page.
+2. Choose what is on it under **What type of picture is it?** The slicer finds the names of buttons and keys by itself. Icons
+   you name yourself.
+3. Check the names, choose the styles you want, and click **Download**.
+4. Unzip the file. Add buttons with **Add folder...** in the Buttons window, and icons with **Add...** in the Text areas window.
 
 ## Use them in another object
 
@@ -149,7 +161,7 @@ Make a text area `dialog` with **Show at start** off. Three more, `menu1` to `me
 - For typing sounds, use *On letter typed*.
 - For a menu with the mouse, use *Mouse pointer is over text area*. For any other object there is *Object overlaps text area*.
 
-An empty name means the first text area. In the *On ...* conditions it means any, and `EventArea$()` tells which one.
+An empty name means the first text area. In the *On ...* conditions it means any, and `TextAreaOfEvent$()` tells which one.
 
 ## Auto size
 
@@ -162,7 +174,7 @@ An empty name means the first text area. In the *On ...* conditions it means any
 With auto size there is no limit, so a long text can leave the screen. Choose **Off** for texts whose length you do not know.
 **Alignment** decides which way a text area grows: text on the right grows to the left. It never gets smaller than its size.
 
-`AreaX`, `AreaY`, `AreaWidth` and `AreaHeight` give the place and size as shown, to put a speech bubble behind the text.
+`TextAreaX`, `TextAreaY`, `TextAreaWidth` and `TextAreaHeight` give the place and size as shown, to put a speech bubble behind the text.
 
 ## Sharp pixels
 

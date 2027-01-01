@@ -48,7 +48,7 @@ struct Game
 			for (const auto& [number, name] : std::map<int, const char*>{ { condition::OnTypingStarted, "started" }, { condition::OnLetterTyped, "letter" },
 				{ condition::OnCallTagReached, "call" }, { condition::OnWaitingForContinue, "waiting" }, { condition::OnDialogEnded, "ended" } })
 				if (number == condition)
-					events += std::string(events.empty() ? "" : " ") + name + ":" + text.EventArea() + text.CallName();
+					events += std::string(events.empty() ? "" : " ") + name + ":" + text.TextAreaOfEvent() + text.NameInCallTag();
 			if (eventSheet)
 				eventSheet(condition);
 		};
@@ -64,7 +64,7 @@ struct Game
 				text.Display();
 		}
 	}
-	std::string place(const char* area) { return std::to_string(text.AreaX(area)) + "," + std::to_string(text.AreaY(area)); }
+	std::string place(const char* area) { return std::to_string(text.TextAreaX(area)) + "," + std::to_string(text.TextAreaY(area)); }
 
 	// Where the first drawn pixel is on the screen, from the left and from the top
 	std::string drawnAt()
@@ -110,7 +110,7 @@ TEST("The dialog of the example in the spec works with Fusion's events")
 	};
 	game.frames(1);
 	CHECK_EQUAL(game.events, "started:dialog letter:dialog");
-	CHECK_EQUAL(std::string(game.text.LastLetter("dialog")), "H");
+	CHECK_EQUAL(std::string(game.text.LastTypedLetter("dialog")), "H");
 	game.frames(2);
 	CHECK_EQUAL(game.events, "started:dialog letter:dialog letter:dialog call:dialogwave letter:dialog waiting:dialog");
 	CHECK(arrow && game.text.IsWaitingForContinue("dialog") && game.text.IsOnLastPage("dialog"));
@@ -118,7 +118,7 @@ TEST("The dialog of the example in the spec works with Fusion's events")
 	CHECK(game.text.IsShown("dialog"));                 // the event comes in the next frame
 	game.frames(1);
 	CHECK(!game.text.IsShown("dialog"));
-	CHECK_EQUAL(std::string(game.text.EventArea()), "");  // no event is running any more
+	CHECK_EQUAL(std::string(game.text.TextAreaOfEvent()), "");  // no event is running any more
 	CHECK_EQUAL(game.problems(), "");
 }
 
@@ -218,7 +218,7 @@ TEST("Text areas can be created, copied and deleted by events")
 	game.text.DeleteTextArea("damage");
 	game.frames(1);
 	CHECK_EQUAL(game.drawnAt(), "nowhere");
-	CHECK_EQUAL(game.text.AreaWidth("damage"), 0);
+	CHECK_EQUAL(game.text.TextAreaWidth("damage"), 0);
 	CHECK_EQUAL(game.problems(), "There is no text area \"damage\"\n");
 }
 
@@ -258,20 +258,20 @@ TEST("Every setting has an action")
 	Game game([](AreaSettings& settings) { settings.x = 20; settings.y = 30; });
 	game.text.SetText("", "one two");
 	game.text.SetSize("", 40, 50);
-	CHECK_EQUAL(game.text.LineCount(""), 2);
+	CHECK_EQUAL(game.text.NumberOfLines(""), 2);
 	game.text.SetAutoSize("", 1);
-	CHECK_EQUAL(game.text.AreaWidth(""), 70);
+	CHECK_EQUAL(game.text.TextAreaWidth(""), 70);
 	game.text.SetPadding("", 3);
-	CHECK_EQUAL(game.text.AreaWidth(""), 76);
+	CHECK_EQUAL(game.text.TextAreaWidth(""), 76);
 	game.text.SetTextSize("", 1.5f);
 	CHECK_EQUAL(game.text.TextWidth(""), 105);
 	game.text.SetLineSpacing("", 4);
 	game.text.SetTypingSpeed("", 0);
 	game.text.SetText("", "a\nb");
 	CHECK_EQUAL(game.text.TextHeight(""), 34);
-	CHECK_EQUAL(game.text.VisibleLetters(""), 2);
+	CHECK_EQUAL(game.text.NumberOfLettersShown(""), 2);
 	game.text.SetAutoSize("", 99);                             // the nearest choice
-	CHECK_EQUAL(game.text.LineCount(""), 2);
+	CHECK_EQUAL(game.text.NumberOfLines(""), 2);
 
 	game.text.SetTextColor("", 0x332211);                 // Fusion stores blue first
 	game.text.SetOutline("", 1, 0x665544);
@@ -299,17 +299,17 @@ TEST("Pages, sentences, speed and the waiting symbol can be set by events")
 	game.text.SetText("", "a b[page]c");
 	game.text.PauseTyping("");
 	game.frames(5);
-	CHECK_EQUAL(game.text.VisibleLetters(""), 0);
+	CHECK_EQUAL(game.text.NumberOfLettersShown(""), 0);
 	game.text.ResumeTyping("");
 	game.frames(2);
-	CHECK_EQUAL(game.text.VisibleLetters(""), 3);
-	CHECK_EQUAL(game.text.Page("") * 10 + game.text.PageCount(""), 12);
+	CHECK_EQUAL(game.text.NumberOfLettersShown(""), 3);
+	CHECK_EQUAL(game.text.CurrentPage("") * 10 + game.text.NumberOfPages(""), 12);
 	CHECK(game.header.screen.image.at(100, 40) != 0);
 	game.text.ContinueText("");
 	game.frames(3);
-	CHECK_EQUAL(game.text.VisibleLetters(""), 0);         // still scrolling
+	CHECK_EQUAL(game.text.NumberOfLettersShown(""), 0);         // still scrolling
 	game.frames(1);
-	CHECK_EQUAL(game.text.VisibleLetters(""), 1);
+	CHECK_EQUAL(game.text.NumberOfLettersShown(""), 1);
 }
 
 TEST("A font is found by its name, or read from a file once")
@@ -341,7 +341,7 @@ TEST("Tags in a text can be ignored")
 {
 	Game game([](AreaSettings& settings) { settings.typingSpeed = 0; });
 	game.text.SetText("", game.text.IgnoreTags("[b]"));
-	CHECK_EQUAL(game.text.VisibleLetters(""), 3);
+	CHECK_EQUAL(game.text.NumberOfLettersShown(""), 3);
 }
 
 TEST("A picture is made again only when the text area changes")

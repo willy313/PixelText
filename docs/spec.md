@@ -1,6 +1,6 @@
 # Pixel Text extension – build spec, version 6
 
-Dec 31, 2026
+Jan 1, 2027
 
 Version 6 adds pictures in the text: icons and buttons. What changed is listed in section 7.
 The section numbers stay the same, because the code refers to them.
@@ -76,7 +76,7 @@ Input is UTF-8 or UTF-16 converted to code points. All layout, timing and effect
 | `[wait]` | Stop until the player continues, same page |
 | `[wait=30]` | Stop for that number of frames, then go on by itself |
 | `[page]` | End the page here |
-| `[br]` | Line break |
+| `[br]` or `[break]` | Line break, for texts that come as one line, such as from a file |
 | `[call=name]` | Raise the event “On [call] tag reached” when the text gets to this place. See 3.6 |
 | `[ruby=かんじ]漢字[/ruby]` | Ruby (furigana): small text above a kanji that shows how to read it, using a second font. Without a ruby font, only the base text is shown |
 | `[icon=coin]` | A picture that is always the same. See 3.7 |
@@ -91,10 +91,10 @@ Tags nest; a closing tag restores the previous value. Unknown or malformed tags 
 
 ### 3.2 Line breaking
 
-- These always break the line: `[br]`, a real line break (CR, LF or CR+LF, such as Fusion’s `NewLine$`), and the two typed characters `\n`. `\\n` shows a literal `\n`.
+- These always break the line: `[br]`, `[break]`, a real line break (CR, LF or CR+LF, such as Fusion’s `NewLine$`), and the two typed characters `\n`. `\\n` shows a literal `\n`.
 - One line break at the very end of a text adds no empty line.
 - Latin, Greek, Cyrillic and Korean break at spaces. Spaces at a break are dropped: they take no time and do not count as letters. Spaces that the user wrote after a line break of their own are kept.
-- `[space]` and the character U+00A0 look like a space and are a letter for every rule: the line never breaks beside them, several in a row are all kept, also at the start of a line, and a dot before them does not end a sentence. `LastLetter$` gives a normal space for them.
+- `[space]` and the character U+00A0 look like a space and are a letter for every rule: the line never breaks beside them, several in a row are all kept, also at the start of a line, and a dot before them does not end a sentence. `LastTypedLetter$` gives a normal space for them.
 - A word longer than the line breaks between characters.
 - With auto size “Width”, lines never break by themselves; only the line breaks in the first point apply. See 4.1.
 - Japanese and Chinese may break between any two characters, with these exceptions. If no allowed break exists on the line, break at the edge anyway.
@@ -158,8 +158,8 @@ A `[call=name]` tag is **reached** as soon as everything before it is finished:
 
 **Text that appears all at once** reaches every `[call]` tag on the page in the frame the page is shown, or every one up to the next `[wait]`. A `[wait=30]` is ignored in such text. Tags on later pages are reached when their page is shown. The same goes for tags that the player skips past with Continue.
 
-- Each tag raises its own event, in the order they stand in the text, also when several are reached in one frame. `CallName$` gives the right name in each.
-- The name is free text chosen by the user: any characters except `]`, spaces included. The condition ignores the difference between a–z and A–Z. `CallName$` returns the name exactly as written, so it can also carry a value, as in `[call=sound:door]`.
+- Each tag raises its own event, in the order they stand in the text, also when several are reached in one frame. `NameInCallTag$` gives the right name in each.
+- The name is free text chosen by the user: any characters except `]`, spaces included. The condition ignores the difference between a–z and A–Z. `NameInCallTag$` returns the name exactly as written, so it can also carry a value, as in `[call=sound:door]`.
 - Only `[call=…]` makes a custom trigger. Other unknown tags, such as `[gate]`, are shown as written (3.1).
 - A tag is raised once each time the text runs. Setting the same text again while it is in use raises nothing.
 - In a hidden text area, no tag is reached until the area is shown.
@@ -175,7 +175,7 @@ Pictures are .png files, and .gif files that may be animated. The name of the fi
 
 **In a text, a picture is one letter.**
 
-- It is typed, counted, waves and shakes like a letter, and works in the waiting symbol. `LastLetter$` gives an empty text for it. A line may break before and after it.
+- It is typed, counted, waves and shakes like a letter, and works in the waiting symbol. `LastTypedLetter$` gives an empty text for it. A line may break before and after it.
 - It takes its own width plus one font pixel. Its middle stands at the middle of the capital letters.
 - One pixel of the picture is one font pixel. So it grows with the text size, with the same rules as letters (5): sharp in whole sizes, mixed by coverage in between.
 - It keeps its own colors, and has no outline and no shadow.
@@ -195,7 +195,7 @@ One Pixel Text object holds any number of **text areas**. A text area is a place
 
 - A new object has one text area named `main`, with a text that shows what tags can do: “Pixel Text can show [color=#FFD040]colored[/color] and [wave=4,25]waving[/wave] text.” The user sets up the rest in the Text areas window (4.3).
 - Names ignore the difference between a–z and A–Z, and must be unique within the object.
-- **Empty names.** In actions, state tests and expressions, an empty name means the first text area in the list. In “On …” conditions, it means any text area, and `EventArea$` then tells which one.
+- **Empty names.** In actions, state tests and expressions, an empty name means the first text area in the list. In “On …” conditions, it means any text area, and `TextAreaOfEvent$` then tells which one.
 - An action on a text area that does not exist does nothing and is reported once in the debugger.
 - Text areas are drawn in list order. Ones created during the game are drawn last. For different depths, use one object per layer.
 
@@ -285,13 +285,12 @@ Settings that have no effect with the current choices are grayed out, for exampl
 | Ruby | `[ruby=small text]...[/ruby]` |
 | Button, a menu with the buttons of the object and their pictures | `[button=jump]` |
 | Icon, a menu with the icons of the object and their pictures | `[icon=coin]` |
+| Line break | `[br]` |
 | Space without line break | `[space]` |
 | Wait for Continue | `[wait]` |
 | Wait 30 frames | `[wait=30]` |
 | New page | `[page]` |
 | Raise an event | `[call=name]` |
-
-`[br]` is not in the menu, because the Enter key does the same.
 
 **Waiting symbol** is an optional sign, such as `▼`, that tells the player to press a button.
 
@@ -412,17 +411,17 @@ Settings that have no effect with the current choices are grayed out, for exampl
 
 | Menu | Expression | Returns |
 | --- | --- | --- |
-| Text areas | `EventArea$` | In any “On …” event: the name of the text area that triggered it |
+| Text areas | `TextAreaOfEvent$` | In any “On …” event: the name of the text area that triggered it |
 | Text | `TextWidth(name)`, `TextHeight(name)` | Size in px of the text on the current page, fully shown, without padding |
-| | `LineCount(name)` | Lines on the current page |
+| | `NumberOfLines(name)` | Lines on the current page |
 | | `LineY(name, line)` | Y position of a line on the current page, for placing a menu cursor |
 | | `IgnoreTags$(text)` | The text with its tags turned off (`[` becomes `[[`), for names typed by the player |
-| Typing and pages | `VisibleLetters(name)` | Characters shown so far on the current page, without tags |
-| | `LastLetter$(name)` | The last character typed |
-| | `Page(name)`, `PageCount(name)` | Current page and number of pages, both from 1 |
-| | `CallName$` | In “On [call] tag reached”: the name in the tag |
-| Position and size | `AreaX(name)`, `AreaY(name)` | Left and top edge as shown, with auto size. Same coordinates as Set position |
-| | `AreaWidth(name)`, `AreaHeight(name)` | Size as shown, with auto size and padding. For fitting a bubble graphic behind the text |
+| Typing and pages | `NumberOfLettersShown(name)` | Characters shown so far on the current page, without tags |
+| | `LastTypedLetter$(name)` | The last character typed |
+| | `CurrentPage(name)`, `NumberOfPages(name)` | Current page and number of pages, both from 1 |
+| | `NameInCallTag$` | In “On [call] tag reached”: the name in the tag |
+| Position and size | `TextAreaX(name)`, `TextAreaY(name)` | Left and top edge as shown, with auto size. Same coordinates as Set position |
+| | `TextAreaWidth(name)`, `TextAreaHeight(name)` | Size as shown, with auto size and padding. For fitting a bubble graphic behind the text |
 
 ### 4.7 Expected usage
 
@@ -607,5 +606,7 @@ There is one core, in C++. For HTML5 it is converted to JavaScript with Emscript
 - 4.10: the Import/Export window and the `.pixelkit` file.
 - 3.1, 3.2: the tag `[space]`, for a space where the line must not break and no sentence ends.
 - 3.2: larger letters only make a line higher when they need it. Before, a line got the full line height of its largest letter.
+- 3.1: `[break]` is another way to write `[br]`, and Insert tag has the entry Line break.
+- 4.6: the names of the expressions have the words of their menu entries: `EventArea$` is now `TextAreaOfEvent$`, `LineCount` is `NumberOfLines`, `VisibleLetters` is `NumberOfLettersShown`, `LastLetter$` is `LastTypedLetter$`, `Page` is `CurrentPage`, `PageCount` is `NumberOfPages`, `CallName$` is `NameInCallTag$`, and `AreaX`, `AreaY`, `AreaWidth` and `AreaHeight` start with `TextArea`. Their numbers stay, so events keep working.
 - 4.2: three properties instead of one. Objects made with earlier test builds lose their text areas and fonts once, because Fusion’s data for them is made anew. Events keep working.
 - 4.3: the waiting symbol stays where it was put. Before, it moved away from the text. “Create” and “Delete” are now “Add” and “Remove”, and “Show at start” is in the group Text.

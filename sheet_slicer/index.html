@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Button and icon sheet slicer</title>
+<meta name="claude:search" content="A tool that cuts a pixel art sheet of icons, or of gamepad, keyboard or mouse buttons, into named pictures, in three steps: check the grid, check the names of the buttons, choose the styles. It reads letters such as A, LT and RB, arrows, keyboard keys and the PlayStation signs, names them as printed or with standard names that are the same for every controller (bottom, left_trigger, dpad_left, escape, mouse_left), finds animations, and saves a ZIP with a folder of .png and .gif files for each style, as the Pixel Text extension for Clickteam Fusion needs. Also called a sprite sheet cutter or controller icon splitter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+	<h1>Button and icon sheet slicer</h1>
+	<div class="bar">
+		<button id="undo" type="button" disabled>Undo</button>
+		<button id="another" type="button">Open another sheet</button>
+	</div>
+</header>
+<nav aria-label="Steps">
+	<button type="button" data-go="sheet"><b>1</b> Sheet</button>
+	<button type="button" data-go="buttons"><b>2</b> <span class="for-buttons">Buttons</span><span class="for-icons">Icons</span> <small id="toCheck"></small></button>
+	<button type="button" data-go="styles"><b>3</b> Styles<span>&nbsp;and download</span></button>
+</nav>
+
+<main>
+	<section id="sheet">
+		<h2>Is each picture in a box of its own?</h2>
+		<p id="about" role="status"></p>
+		<div class="columns">
+			<div class="stage scroll"><div id="whole"></div></div>
+			<div class="side">
+				<label class="drop" for="file"><b id="openText"></b><span>Click here, drop a picture or paste it</span><input type="file" id="file" accept="image/*"></label>
+				<div class="field"><label for="pad">What type of picture is it?</label><select id="pad"></select></div>
+				<p class="for-icons">You name the icons yourself in the next step.</p>
+				<fieldset id="naming" class="for-buttons">
+					<legend>Name the buttons by</legend>
+					<label class="check"><input type="radio" name="naming" value="printed"> <span><b>What is printed on them</b><small id="printedNames"></small></span></label>
+					<label class="check"><input type="radio" name="naming" value="standard"> <span><b>Standard names</b><small id="standardNames"></small></span></label>
+				</fieldset>
+				<div id="grid" class="fields" hidden>
+					<label>Box width <input type="number" id="grid-width" min="4" max="1024"></label>
+					<label>Box height <input type="number" id="grid-height" min="4" max="1024"></label>
+					<label>First box, X <input type="number" id="grid-x" min="0" max="1024"></label>
+					<label>First box, Y <input type="number" id="grid-y" min="0" max="1024"></label>
+				</div>
+				<label class="check" id="insideLabel"><input type="checkbox" id="inside"> Remove the background color inside the pictures too</label>
+			</div>
+		</div>
+		<footer>
+			<button type="button" class="main" data-go="buttons">Yes, continue</button>
+			<button type="button" id="adjust" aria-expanded="false">No, adjust the boxes</button>
+		</footer>
+	</section>
+
+	<section id="buttons" hidden>
+		<h2><span class="for-buttons">Are these names right?</span><span class="for-icons">What are your icons called?</span></h2>
+		<p class="for-buttons">There is one card for each button. Its name goes to all pictures of that button.</p>
+		<p class="for-icons">Type a name for each icon you want, such as coin. In your texts you then write <code>[icon=coin]</code>. Press Enter to go to the next one.</p>
+		<div id="cards"></div>
+		<footer>
+			<button type="button" data-go="sheet">Back</button>
+			<button type="button" class="main" data-go="styles">Continue</button>
+			<span id="unnamed" class="look"></span>
+			<button type="button" class="link" data-go="everything">Something is mixed up? See every picture</button>
+		</footer>
+	</section>
+
+	<section id="styles" hidden>
+		<h2>Which styles do you want?</h2>
+		<p>Each style becomes a folder. One is often enough. Click Edit in a style to change, add or animate its pictures.</p>
+		<label class="check" id="animationsLabel"><input type="checkbox" id="animations"> <span><b>Animate</b> <span id="animated"></span></span></label>
+		<div id="styleCards"></div>
+		<footer class="download">
+			<button type="button" data-go="buttons">Back</button>
+			<label>Name of the <span class="for-buttons">controller</span><span class="for-icons">folder</span> <input type="text" id="controller" placeholder="such as xbox" autocomplete="off"></label>
+			<button id="download" type="button" class="main">Download</button>
+			<span id="result" role="status"></span>
+		</footer>
+		<details>
+			<summary>More options</summary>
+			<label class="check"><input type="checkbox" id="trim"> Cut off the empty edges around each picture</label>
+			<label class="check">Show each picture of an animation for <input type="number" id="time" min="0.02" max="60" step="0.05"> seconds</label>
+			<p><button type="button" class="link" data-go="everything">See every picture, to change styles and animations by hand</button></p>
+		</details>
+		<details>
+			<summary>How to use the download in Fusion</summary>
+			<ol class="for-buttons">
+				<li>Unzip the file.</li>
+				<li>Select the Pixel Text object and click <b>Edit buttons</b> in its properties.</li>
+				<li>Click <b>Add folder...</b> and choose the unzipped folder. Each style in it becomes a controller.</li>
+			</ol>
+			<ol class="for-icons">
+				<li>Unzip the file.</li>
+				<li>Double-click the Pixel Text object, and click <b>Add...</b> under <b>Icons in this object</b>.</li>
+				<li>Open the unzipped folder and choose the pictures. You can choose several at once.</li>
+			</ol>
+		</details>
+	</section>
+
+	<section id="edit" hidden>
+		<h2>Edit this style</h2>
+		<p id="editAbout"></p>
+		<div class="bar"><label>Name of the style <input type="text" id="styleName" autocomplete="off"></label></div>
+		<div id="editCards" class="cards"></div>
+		<footer>
+			<button type="button" class="main" data-go="styles">Done</button>
+			<button type="button" id="resetStyle">Undo all changes to this style</button>
+		</footer>
+	</section>
+
+	<section id="everything" hidden>
+		<h2>Every picture of the sheet</h2>
+		<p>You only need this if something was mixed up. <span class="for-buttons">Each row has one button, and each column has it in another style.</span> A picture that belongs to the animation of the one before it is marked as Animation. Click a picture to change only that one.</p>
+		<div class="bar">
+			<label class="check"><input type="checkbox" id="turned"> The sheet goes down instead of across</label>
+			<button id="again" type="button">Start over with the suggestions</button>
+		</div>
+		<div class="stage scroll" id="tableBox"><table id="table"></table></div>
+		<footer>
+			<button type="button" class="main" id="done">Done</button>
+			<form id="picture" hidden></form>
+		</footer>
+	</section>
+</main>
+<dialog id="picker" aria-labelledby="pickerTitle">
+	<h2 id="pickerTitle"></h2>
+	<p id="pickerHelp"></p>
+	<div class="stage scroll"><div id="pickerSheet"></div></div>
+	<div id="pickerFoot"></div>
+</dialog>
+<datalist id="names"></datalist>
+<script src="letters.js"></script>
+<script src="read.js"></script>
+<script src="names.js"></script>
+<script src="groups.js"></script>
+<script src="sheet.js"></script>
+<script src="output.js"></script>
+<script src="example.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

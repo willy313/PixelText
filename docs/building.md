@@ -8,6 +8,7 @@
 | `extension/` | The Fusion object. `menus.py` is the one list of all actions, conditions and expressions. `Platform.hpp` is all that a new platform has to provide |
 | `extension/windows/` | The Windows versions of `Platform.hpp` and of the three windows of the editor. `Window.hpp` is what they share. What they do without Windows is in `AreaFields`, `KitEditing` and `Preview` |
 | `font_tool/` | The web page that makes `.pixelfont` files |
+| `sheet_slicer/` | The web page that cuts a sheet of buttons or icons into pictures. It reads the letters on them (`letters.js`, `read.js`), names them (`names.js`, `groups.js`), and finds the grid and the styles (`sheet.js`) |
 | `tests/` | Tests. `tests/fusion/` has a small stand-in for the SDK, so that events and drawing are tested without Fusion |
 | `tools/` | Programs that help while working on it |
 | `ci/` | The script that puts the extension into the SDK |
@@ -42,7 +43,7 @@ Unicode* (for built games). The files are in `sdk/MFX`.
 1. Change the list in `extension/menus.py`.
 2. Run `python3 extension/menus.py`. It writes `DarkExt.json`, `MenuIds.hpp` and the links in `Extension.cpp`, and tells you
    which function is missing in `Extension.hpp`.
-3. When a version is published, run `python3 extension/menus.py --release` once. From then on every entry keeps its number,
+3. Before the first final version is published, run `python3 extension/menus.py --release` once. From then on every entry keeps its number,
    which the events in people's games refer to.
 
 ## Adding a setting to text areas
@@ -53,11 +54,20 @@ Unicode* (for built games). The files are in `sdk/MFX`.
 
 ## Two things that must not change
 
-Text areas, fonts, icons and buttons are saved behind the object's own data (`extension/ObjectData.hpp`). DarkEdif makes that data anew, and
-would lose them, when one of these changes:
+Text areas, fonts, icons and buttons are saved behind the object's own data (`extension/ObjectData.hpp`). DarkEdif does not know them, and
+two changes would break the objects that people already have:
 
-- `Extension::Version`, which therefore stays 1.
-- The list of properties in `extension/menus.py`.
+- A higher `Extension::Version`. DarkEdif may then convert the data of old objects, and lose what is behind it. So it stays 1.
+- Another list of properties in `extension/menus.py`. Old objects don't have the new property, and without a higher version
+  DarkEdif does not add it.
+
+## Making a release
+
+1. Describe it in `docs/release-notes.md`.
+2. Push a tag: `v1.0.0-beta.2` for a beta, `v1.0.0` for a final version. GitHub builds it and makes a draft under *Releases*.
+3. Try the files of the draft in Fusion. Add other files, such as an example, with *Edit*, and then click *Publish release*.
+
+Before the first final version, freeze the numbers of the menus (see above).
 
 ## A newer SDK
 

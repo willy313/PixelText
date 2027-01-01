@@ -8,10 +8,10 @@ letter by letter, with pages and moving letters, and menus and signs that need n
 - **Tags** in the text change colors, sizes and speed, let letters wave and shake, and raise events.
 - Works with every script that is written from left to right without joining letters, including Japanese, with small ruby
   text above kanji.
-- Fonts are made from `.ttf` and `.otf` pixel fonts with the **font tool**, a web page that is part of the download
-  (`font_tool` in this project).
+- Two web pages come with it, and run in your browser: the **font tool** makes fonts from `.ttf` and `.otf` pixel fonts, and
+  the **button and icon sheet slicer** cuts a sheet of controller buttons, keys or icons into named pictures.
 
-**State:** first version, in test. The Windows version builds and passes its tests, but has not been tried in many games.
+**State:** beta, for Windows. Everything is in, but it has not been tried in many games, and the menus can still change.
 
 ## Start here
 
@@ -23,8 +23,8 @@ letter by letter, with pages and moving letters, and menus and signs that need n
 
 ## Download
 
-Open the newest green run under [Actions](../../actions/workflows/build.yml) and download **Pixel Text for Fusion** at the
-bottom of the page. You have to be signed in to GitHub. How to install it is in the [user guide](docs/user-guide.md#install).
+Download the newest version under [Releases](../../releases). How to install it is in the
+[user guide](docs/user-guide.md#install).
 
 ## License
 

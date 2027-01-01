@@ -11,7 +11,7 @@ static const TCHAR* returned(Edif::Runtime& runtime, const std::string& text)
 
 // ---- Text areas ----
 
-const TCHAR* Extension::EventArea() { return returned(Runtime, currentEvent.area); }
+const TCHAR* Extension::TextAreaOfEvent() { return returned(Runtime, currentEvent.area); }
 
 // ---- Text ----
 
@@ -27,7 +27,7 @@ int Extension::TextHeight(const TCHAR* area)
 	return found ? found->state().page().height : 0;
 }
 
-int Extension::LineCount(const TCHAR* area)
+int Extension::NumberOfLines(const TCHAR* area)
 {
 	const TextArea* const found = find(area);
 	return found ? found->state().page().lines.end - found->state().page().lines.begin : 0;
@@ -43,53 +43,53 @@ const TCHAR* Extension::IgnoreTags(const TCHAR* text) { return returned(Runtime,
 
 // ---- Typing and pages ----
 
-int Extension::VisibleLetters(const TCHAR* area)
+int Extension::NumberOfLettersShown(const TCHAR* area)
 {
 	const TextArea* const found = find(area);
 	return found ? found->visibleLetters() : 0;
 }
 
-const TCHAR* Extension::LastLetter(const TCHAR* area)
+const TCHAR* Extension::LastTypedLetter(const TCHAR* area)
 {
 	const TextArea* const found = find(area);
 	return returned(Runtime, found ? found->lastLetter() : std::string());
 }
 
-int Extension::Page(const TCHAR* area)
+int Extension::CurrentPage(const TCHAR* area)
 {
 	const TextArea* const found = find(area);
 	return found ? found->state().pageNumber() + 1 : 0;
 }
 
-int Extension::PageCount(const TCHAR* area)
+int Extension::NumberOfPages(const TCHAR* area)
 {
 	const TextArea* const found = find(area);
 	return found ? static_cast<int>(found->state().layout().pages.size()) : 0;
 }
 
-const TCHAR* Extension::CallName() { return returned(Runtime, currentEvent.call); }
+const TCHAR* Extension::NameInCallTag() { return returned(Runtime, currentEvent.call); }
 
 // ---- Position and size ----
 
-int Extension::AreaX(const TCHAR* area)
+int Extension::TextAreaX(const TCHAR* area)
 {
 	const TextArea* const found = find(area);
 	return found ? placeForUser(*found).left : 0;
 }
 
-int Extension::AreaY(const TCHAR* area)
+int Extension::TextAreaY(const TCHAR* area)
 {
 	const TextArea* const found = find(area);
 	return found ? placeForUser(*found).top : 0;
 }
 
-int Extension::AreaWidth(const TCHAR* area)
+int Extension::TextAreaWidth(const TCHAR* area)
 {
 	const TextArea* const found = find(area);
 	return found ? found->area().width() : 0;
 }
 
-int Extension::AreaHeight(const TCHAR* area)
+int Extension::TextAreaHeight(const TCHAR* area)
 {
 	const TextArea* const found = find(area);
 	return found ? found->area().height() : 0;
