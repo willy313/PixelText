@@ -11,7 +11,7 @@ beta may then have to be made again.
   conditions, buttons without a picture, `[call]` tags that no event uses, and values that are out of range.
 
 **Projects made with beta 1 can be opened.** Fusion tells you once that the new property was added. After you save, the project
-needs beta 2 or newer.
+needs beta 2 or newer. The example was made with beta 1, so it shows this message too.
 
 ## Download
 
