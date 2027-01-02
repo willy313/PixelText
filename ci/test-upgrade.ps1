@@ -19,15 +19,16 @@ function Invoke-Tool([string]$Command) {
 }
 
 Invoke-Tool "dumpbin /nologo /imports:mmfs2.dll extension.dll > imports.txt"
-$functions = Get-Content "$folder/imports.txt" | ForEach-Object { if ($_ -match '^\s+[0-9A-F]+\s+(\?\S+|_\S+)') { $Matches[1] } } | Sort-Object -Unique
-if (!$functions) { throw "The extension uses no functions of mmfs2.dll, so its list was not understood" }
+$functions = Get-Content "$folder/imports.txt" | ForEach-Object { if ($_ -match '^\s+Ordinal\s+(\d+)') { $Matches[1] } } | Sort-Object -Unique
+if (!$functions) { Get-Content "$folder/imports.txt"; throw "The list of functions of mmfs2.dll was not understood" }
+$getSurfacePrototype = "172"   # mmfs2.lib of the SDK has the names for these numbers
 @"
 #include <windows.h>
 #include <cstdio>
 extern "C" void unexpected() { std::printf("FAILED: a function of Fusion was called\n"); std::fflush(stdout); TerminateProcess(GetCurrentProcess(), 1); }
 extern "C" BOOL WINAPI surfacePrototype(void**, int, int, int) { return TRUE; }
 "@ | Set-Content "$folder/mmfs2.cpp"
-$exports = $functions | ForEach-Object { "  $_=" + ($_ -match "GetSurfacePrototype" ? "_surfacePrototype@16" : "_unexpected") }
+$exports = $functions | ForEach-Object { "  function$_=" + ($_ -eq $getSurfacePrototype ? "_surfacePrototype@16" : "_unexpected") + " @$_ NONAME" }
 "LIBRARY mmfs2`nEXPORTS`n" + ($exports -join "`n") | Set-Content "$folder/mmfs2.def"
 
 Invoke-Tool "cl /nologo /LD mmfs2.cpp /link /def:mmfs2.def"
