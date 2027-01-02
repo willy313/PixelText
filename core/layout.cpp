@@ -88,7 +88,7 @@ private:
 		for (char32_t letter : missing)
 			list += " " + toUtf8(letter);
 		if (!missing.empty())
-			warn((font->name.empty() ? "The built-in font" : "The font " + font->name) + " does not have:" + list);
+			warn((font == Font::builtIn().get() ? "The built-in font" : "The font " + font->name) + " does not have:" + list);
 	}
 
 	// ---- Blocks: a single character, or a ruby group, which never splits ----

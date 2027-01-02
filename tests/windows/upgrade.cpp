@@ -30,7 +30,7 @@ static LRESULT CALLBACK call(void*, int, LPARAM, LPARAM, LPARAM) { return 0; }
 static void* fusion[256];
 constexpr int openedProject = 13, getVersion = 84, callFunction = 85;
 
-// Prints every message box and clicks OK
+// Prints every message box and closes it
 static BOOL CALLBACK answer(HWND window, LPARAM)
 {
 	char type[20] = "";
@@ -40,15 +40,18 @@ static BOOL CALLBACK answer(HWND window, LPARAM)
 		char text[2000] = "";
 		GetDlgItemTextA(window, 0xFFFF, text, sizeof text);
 		std::printf("--- message ---\n%s\n---------------\n", text);
-		PostMessageA(window, WM_COMMAND, IDOK, 0);
+		PostMessageA(window, WM_CLOSE, 0, 0);
 		Sleep(300);
 	}
 	return TRUE;
 }
 static DWORD WINAPI answerAll(void* mainThread)
 {
-	for (;; Sleep(100))
+	for (int i = 0; i < 300; ++i, Sleep(100))
 		EnumThreadWindows(static_cast<DWORD>(reinterpret_cast<std::uintptr_t>(mainThread)), answer, 0);
+	std::printf("FAILED: nothing happened for a long time\n");
+	TerminateProcess(GetCurrentProcess(), 1);
+	return 0;
 }
 
 template <class Function> static Function* find(HMODULE extension, const char* name, int bytes)

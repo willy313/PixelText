@@ -205,8 +205,9 @@ TEST("Letters that a font does not have are listed")
 {
 	Stage stage;
 	stage.area.setText("a\xC5\x82" "b \xC5\x9F\xC5\x82\n[icon=coin]");
-	const std::string warnings = stage.warnings();
-	CHECK(warnings.find("does not have: \xC5\x82 \xC5\x9F") != warnings.npos);
+	CHECK(stage.warnings().find(" does not have: \xC5\x82 \xC5\x9F") != std::string::npos);
+	stage.change([](AreaSettings& settings) { settings.font.clear(); });
+	CHECK(stage.warnings().find("The built-in font does not have: \xC5\x82 \xC5\x9F") != std::string::npos);
 	stage.area.setText("All of these are there.");
 	CHECK_EQUAL(stage.warnings(), "");
 }
