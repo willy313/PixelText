@@ -226,13 +226,15 @@ One Pixel Text object holds any number of **text areas**. A text area is a place
 
 ### 4.2 Properties
 
-The Properties panel has three items of our own, each with a button that opens a window:
+The Properties panel has four items of our own. Three have a button that opens a window:
 
 | Property | Button | Window |
 | --- | --- | --- |
 | Text areas | Edit text areas | 4.3. The Edit command in the object’s right-click menu opens it too |
 | Buttons | Edit buttons | 4.9 |
 | Import/Export | Import or export | 4.10 |
+
+The fourth is a check box, **Send errors to output window**, which is on at first. See “Debugger” in section 5.
 
 ### 4.3 Text areas window
 
@@ -529,7 +531,15 @@ There is one core, in C++. For HTML5 it is converted to JavaScript with Emscript
 
 **Saving.** Not part of version 1. DarkEdif removed its support for Fusion’s frame save/load.
 
-**Debugger.** List each text area with its text, page, state, position and font, plus any warnings.
+**Debugger.** List each text area with its text, page, state, position and font, and the last problem.
+
+Every problem is also written to the output window of the debugger, unless “Send errors to output window” is off: `Pixel Text: Event 42: There is no text area "dialog"`.
+
+- The number is that of the event that was running. Problems that do not come from an event have none, such as those in the start text, or those found while the text is being typed.
+- Each different message is written once.
+- A message starts with “Note:” when it may be meant like that: a button without a picture for one of the controllers, a `[call]` tag that no event reacts to, and an “On ...” condition for a text area that does not exist at that moment.
+- Also reported: letters that the font does not have, text that is replaced again and again before it is typed out, and values that are out of range.
+- Players never see any of this.
 
 **Build.** GitHub Actions builds the extension on every push, runs the tests, and offers the `.mfx` files for download. The DarkEdif SDK (https://github.com/SortaCore/MMF2Exts) is fixed to one commit, the one that the author’s other extensions use and that is known to work in Fusion. Once a week the newest SDK is built as a test, so that an update can be planned: SDK version 20 and the new HTML5 runtime are expected to bring some. See `building.md`.
 
@@ -602,6 +612,7 @@ There is one core, in C++. For HTML5 it is converted to JavaScript with Emscript
 
 **Version 6: icons and buttons**
 
+- 4.2, 5: the property “Send errors to output window”, event numbers, and more kinds of problems that are reported. Objects of 1.0.0-beta.1 get the property when their project is opened, and keep everything else.
 - 3.7, 4.9: icons and buttons, two new kinds of pictures in a text, with the Buttons window and three actions.
 - 4.10: the Import/Export window and the `.pixelkit` file.
 - 3.1, 3.2: the tag `[space]`, for a space where the line must not break and no sentence ends.

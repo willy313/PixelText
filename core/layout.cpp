@@ -27,6 +27,7 @@ public:
 	{
 		layout.placed.assign(text.characters.size(), false);
 		findPictures();
+		findMissingLetters();
 		do
 			addPage();
 		while (next < count());
@@ -60,6 +61,34 @@ private:
 			if (options.kit && !layout.pictures.back())
 				warn(options.kit->whyMissing(tag));
 		}
+	}
+
+	// The letters that will be hollow boxes, because the font does not have them
+	void findMissingLetters()
+	{
+		std::u32string letters, rubyLetters;
+		for (int i = 0; i < count(); ++i)
+			if (!endsLine(i) && text.characters[i].picture < 0)
+				letters += code(i);
+		for (const std::u32string& ruby : text.rubies)
+			rubyLetters += ruby;
+		warnAboutMissing(options.font, letters);
+		warnAboutMissing(options.rubyFont, rubyLetters);
+	}
+	void warnAboutMissing(const Font* font, const std::u32string& letters)
+	{
+		if (!font)
+			return;
+		constexpr std::size_t mostListed = 20;
+		std::u32string missing;
+		for (char32_t letter : letters)
+			if (missing.size() < mostListed && missing.find(letter) == missing.npos && font->glyph(letter).missing)
+				missing += letter;
+		std::string list;
+		for (char32_t letter : missing)
+			list += " " + toUtf8(letter);
+		if (!missing.empty())
+			warn((font->name.empty() ? "The built-in font" : "The font " + font->name) + " does not have:" + list);
 	}
 
 	// ---- Blocks: a single character, or a ruby group, which never splits ----

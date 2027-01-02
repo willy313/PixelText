@@ -15,7 +15,7 @@ public:
 	Edif::Runtime Runtime;
 
 	static const int MinimumBuild = 254;
-	static const int Version = 1;   // must not change, see ObjectData.hpp
+	static const int Version = 2;   // one higher for each change of the properties in menus.py, see docs/building.md
 
 	static constexpr OEFLAGS OEFLAGS = OEFLAGS::MANUAL_DISPLAY_EXT | OEFLAGS::SPRITES | OEFLAGS::VALUES | OEFLAGS::BACK_SAVE
 		| OEFLAGS::NEVER_KILL | OEFLAGS::NEVER_SLEEP | OEFLAGS::SCROLLING_INDEPENDENT;
@@ -119,8 +119,10 @@ private:
 
 	pixeltext::TextArea* find(const TCHAR* area);
 	template <class Change> void change(const TCHAR* area, Change change);
-	bool isEventIn(const TCHAR* area) const;     // empty = any text area
+	bool isEventIn(const TCHAR* area);           // empty = any text area
 	void triggerEvents();
+	bool callWasUsed = false;                    // whether an event reacted to the [call] tag
+	bool eventsRun = true;                       // false while the object does its own work, once per frame
 
 	// ---- Positions ----
 	// The user measures positions from the corner of the window, or with "Follow the frame" on from the corner of the frame.
@@ -151,5 +153,6 @@ private:
 	std::deque<std::string> listedInDebugger;    // the debugger keeps pointers to these names, and a deque never moves them
 	int framesUntilListed = 0;
 	int framesRun = 0, framesDrawn = 0;
+	bool sendsErrors = false;                    // to the output window
 	void updateDebugger();
 };

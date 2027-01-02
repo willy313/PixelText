@@ -1,4 +1,5 @@
 #include "ObjectData.hpp"
+#include <algorithm>
 #include <cstring>
 
 std::string_view savedBlock(const EDITDATA* edPtr)
@@ -25,6 +26,20 @@ pixeltext::Project readObject(const EDITDATA* edPtr, std::string& error)
 }
 
 #if EditorBuild
+std::uint32_t EDITDATA::RoomBehindProps(const EDITDATA* from) { return from ? static_cast<std::uint32_t>(savedBlock(from).size()) : 0; }
+
+bool EDITDATA::MigrateMiddle(mv*, const EDITDATA* const from, EDITDATA* const to)
+{
+	const std::string_view block = savedBlock(from);
+	to->objSize = from->objSize;
+	to->projectStart = to->eHeader.extSize;
+	to->projectSize = from->projectSize;            // a damaged block has a size, but no data: it is then reported as damaged
+	std::memcpy(reinterpret_cast<char*>(to) + to->projectStart, block.data(), block.size());
+	to->eHeader.extSize += static_cast<std::uint32_t>(block.size());
+	to->eHeader.extMaxSize = std::max(to->eHeader.extMaxSize, to->eHeader.extSize);
+	return true;
+}
+
 bool writeObject(mv* mV, EDITDATA*& edPtr, const pixeltext::Project& project)
 {
 	const std::string block = pixeltext::saveProject(project);

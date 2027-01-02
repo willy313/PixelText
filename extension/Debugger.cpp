@@ -1,4 +1,5 @@
 // What Fusion's debugger shows about the object: the last problem, whether it is drawn, and a line for each text area.
+// Every problem also goes to the output window below it, unless the user turned that off in the properties.
 #include "Common.hpp"
 #include "core/unicode.h"
 #include <algorithm>
@@ -39,7 +40,8 @@ void Extension::updateDebugger()
 	{
 		const std::tstring line = DarkEdif::UTF8ToTString(shorten(warning, 400));
 		FusionDebugger.UpdateItemInDebugger("problem", line);
-		FusionDebugger.CF25PlusLog(_T("Pixel Text: %s"), line.c_str());
+		if (sendsErrors)
+			FusionDebugger.CF25PlusLog(_T("Pixel Text: %s"), line.c_str());
 	}
 
 	if (--framesUntilListed > 0)

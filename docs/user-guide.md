@@ -199,5 +199,7 @@ With auto size there is no limit, so a long text can leave the screen. Choose **
 - **Effects.** Effects from Fusion's *Effects* tab apply to all text areas of the object. They need the display mode
   Direct3D 9 or 11.
 - **Something is wrong?** Fusion's debugger lists every text area, the last problem that Pixel Text found, and how often the
-  object was drawn.
+  object was drawn. All problems are in its output window, with the number of the event that caused them:
+  `Pixel Text: Event 42: There is no text area "dialog"`. *Note:* means that it may be all right. Turn this off with *Send errors
+  to output window* in the properties of the object.
 - **Not supported:** Arabic, Hebrew, Hindi, Thai and other scripts whose letters join, stack or run from right to left.

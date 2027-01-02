@@ -200,3 +200,32 @@ TEST("Numbers that make no sense are brought back into range")
 	CHECK_EQUAL(settings.pageScroll, 0);
 	CHECK(settings.autoSize == AutoSize::Height && settings.symbolPosition == SymbolPosition::AfterText);
 }
+
+TEST("Letters that a font does not have are listed")
+{
+	Stage stage;
+	stage.area.setText("a\xC5\x82" "b \xC5\x9F\xC5\x82\n[icon=coin]");
+	const std::string warnings = stage.warnings();
+	CHECK(warnings.find("does not have: \xC5\x82 \xC5\x9F") != warnings.npos);
+	stage.area.setText("All of these are there.");
+	CHECK_EQUAL(stage.warnings(), "");
+}
+
+TEST("Text that is replaced again and again before it is typed out is reported")
+{
+	Stage stage;
+	const auto count = [&](int texts, int framesBetween, const std::string& text)
+	{
+		for (int i = 0; i < texts; ++i)
+		{
+			stage.area.setText(text + std::to_string(i % 10));
+			stage.frames(framesBetween);
+		}
+		return stage.warnings();
+	};
+	CHECK_EQUAL(count(30, 30, "A dialog that the player skips "), "");
+	CHECK_EQUAL(count(30, 0, "Many in one frame "), "");
+	CHECK_EQUAL(count(30, 2, ""), "");                          // short enough to be typed out
+	CHECK(count(30, 1, "Score: ").find("again and again") != std::string::npos);
+	CHECK_EQUAL(count(30, 1, "Score: "), "");                   // only once
+}

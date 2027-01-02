@@ -61,6 +61,10 @@ jobs:
           for name in CreateRunObject HandleRunObject DisplayRunObject GetRunObjectCollisionMask; do
             objdump -p "sdk/MFX/Data/Runtime/Unicode/Pixel Text.mfx" | grep "$name"
           done
+      - name: Check that objects of an older version keep their text areas
+        shell: pwsh
+        timeout-minutes: 5
+        run: ./ci/test-upgrade.ps1 -Extension "sdk/MFX/Extensions/Unicode/Pixel Text.mfx"
       - name: Add the tools, the example, the guide and the licenses
         shell: bash
         run: |

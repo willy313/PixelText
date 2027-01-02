@@ -1,8 +1,8 @@
 // Reads and writes the text areas and fonts of a Pixel Text object in the data that Fusion saves for it.
 //
-// They are not DarkEdif properties: a font can be larger than a property may be. DarkEdif loses this block when it converts
-// old objects, so Extension::Version and the list of properties in menus.py must stay as they are (docs/building.md).
-// Settings that are added later go into the block, which has a version of its own (core/settings.h).
+// They are not DarkEdif properties: a font can be larger than a property may be. Settings of text areas that are added later
+// go into the block, which has a version of its own (core/saved_data.cpp). Another list of properties in menus.py needs a higher
+// Extension::Version, and EDITDATA::MigrateMiddle then takes the block along (docs/building.md).
 #pragma once
 #include "Common.hpp"
 #include "core/saved_data.h"

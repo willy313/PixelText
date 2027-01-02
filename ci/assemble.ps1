@@ -59,13 +59,17 @@ Edit-File $editor '^\s*DarkEdif::SDKUpdater::RunUpdateNotifs\(mV, edPtr\);' '	//
 Edit-File $editor '^/\*\s*(?=^BOOL FusionAPI EditObject)' ''
 Edit-File $editor '^\s*// do stuff\r?\n\s*return TRUE;\r?\n}\r?\n\*/' "`treturn editTextAreas(mV, edPtr);`r`n}"
 
-# ---- Two changes in the SDK itself ----
+# ---- Three changes in the SDK itself ----
 
 # The buttons in the Properties panel. The SDK only knows buttons that add something to a list of properties. The title comes
 # from DarkExt.json, because the object's own data has none for a button.
 $sdkCode = Join-Path $Sdk "DarkEdif/Lib/Shared"
 Edit-File "$sdkCode/DarkEdif.cpp" '^BOOL DarkEdif::DLL::DLL_EditProp\(' "bool editProperty(mv* mV, EDITDATA*& edPtr, const std::string& title);`r`n`$0"
 Edit-File "$sdkCode/DarkEdif.cpp" 'return FALSE; // Not a prop set' 'return editProperty(mV, edPtr, jsonProp["Title"sv].c_str());'
+
+# When DarkEdif makes new data for an object of an older version, it needs room for our block behind the properties. Then
+# EDITDATA::MigrateMiddle copies the block (extension/ObjectData.cpp).
+Edit-File "$sdkCode/DarkEdif.cpp" 'GlobalAlloc\(GPTR, newEdPtrSize\)' 'GlobalAlloc(GPTR, newEdPtrSize + EDITDATA::RoomBehindProps(oldEdPtr))'
 
 # Fusion asks for collision masks with flags that the SDK does not expect, and it would stop the game with an error
 Edit-File "$sdkCode/Edif.General.cpp" 'if \(\(flags & 1\) != flags\)\s*LOGF\(_T\("Unexpected flags passed to GetRunObjectCollisionMask[^\r\n]*' 'flags &= 1;'

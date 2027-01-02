@@ -73,7 +73,9 @@ void TextArea::prepareSymbol()
 
 void TextArea::change(AreaSettings settings)
 {
-	settings = withValidNumbers(std::move(settings));
+	std::vector<std::string> corrected;
+	settings = withValidNumbers(std::move(settings), &corrected);
+	warn(corrected);
 	if (settings == set)
 		return;
 	const bool fontChanged = settings.font != set.font || settings.rubyFont != set.rubyFont;
@@ -107,7 +109,9 @@ void TextArea::moveTo(int x, int y)
 	AreaSettings moved = set;
 	moved.x = x;
 	moved.y = y;
-	set = withValidNumbers(std::move(moved));
+	std::vector<std::string> corrected;
+	set = withValidNumbers(std::move(moved), &corrected);
+	warn(corrected);
 }
 
 void TextArea::drawAgain()
@@ -147,6 +151,7 @@ void TextArea::setText(std::string_view text)
 		return;
 	if (typed && !isFirstText)
 		visible = true;
+	noticeRestart();
 	written = text;
 	TaggedText tagged = parseTags(written);
 	warn(tagged.warnings);
@@ -156,6 +161,18 @@ void TextArea::setText(std::string_view text)
 	showTextAtOnce();
 	sendEvents();
 	drawAgain();
+}
+
+// A game that sets another text in every frame never gets past the first letters, which looks like a fault of the extension
+void TextArea::noticeRestart()
+{
+	constexpr int soon = 10, often = 10;
+	if (framesWithText == 0)
+		return;                             // several texts in one frame: only the last one counts
+	restarts = playback.isTyping() && framesWithText <= soon ? restarts + 1 : 0;
+	framesWithText = 0;
+	if (restarts == often)
+		warn({ "Its text is replaced again and again before it is typed out. For text that changes all the time, set the typing speed to 0" });
 }
 
 // Text that does not appear letter by letter waits only for its text area to be shown
@@ -185,6 +202,7 @@ void TextArea::show()
 void TextArea::update()
 {
 	textIsNew = false;
+	++framesWithText;
 	if (!visible)
 		return;
 	++frame;
@@ -219,7 +237,7 @@ void TextArea::sendEvents()
 void TextArea::warn(const std::vector<std::string>& messages)
 {
 	for (const std::string& message : messages)
-		outbox.warnings.push_back("Text area \"" + set.name + "\": " + message);
+		outbox.warn("Text area \"" + set.name + "\": " + message);
 }
 
 int TextArea::visibleLetters() const

@@ -102,6 +102,19 @@ void AreaList::resetButtons()
 	showNewButtons();
 }
 
+void AreaList::noteMissingPictures()
+{
+	for (const Controller& controller : kit.buttons.controllers)
+	{
+		std::string missing;
+		for (const Button& button : kit.buttons.buttons)
+			if (!kit.buttons.picture(button, controller))
+				missing += (missing.empty() ? "" : ", ") + button.name;
+		if (!missing.empty())
+			note("The controller \"" + controller.name + "\" has no picture for these buttons: " + missing);
+	}
+}
+
 // ---- Every frame ----
 
 void AreaList::update()

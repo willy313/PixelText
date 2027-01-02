@@ -994,6 +994,12 @@
 				"Type": "Edit button",
 				"Info": "Opens the window that takes fonts, icons and buttons to another object, or gets them from a file",
 				"DefaultState": "Import or export"
+			},
+			{
+				"Title": "Send errors to output window",
+				"Type": "Checkbox",
+				"Info": "Writes what goes wrong, with the number of the event, to the output window of Fusion's debugger",
+				"DefaultState": true
 			}
 		]
 	}

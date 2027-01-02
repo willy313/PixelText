@@ -39,8 +39,8 @@ struct AreaSettings
 };
 bool operator==(const AreaSettings& a, const AreaSettings& b);   // in saved_data.cpp, which has the list of all settings
 
-// Brings numbers that make no sense back into their range.
-AreaSettings withValidNumbers(AreaSettings settings);
+// Brings numbers that make no sense back into their range. `corrected` gets a message for each of them.
+AreaSettings withValidNumbers(AreaSettings settings, std::vector<std::string>* corrected = nullptr);
 
 // Everything the user sets up in the windows of the editor
 struct Project

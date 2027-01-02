@@ -14,9 +14,11 @@ bool Extension::IsShown(const TCHAR* area)
 
 // ---- Typing and pages: triggered by Extension::triggerEvents ----
 
-bool Extension::isEventIn(const TCHAR* area) const
+bool Extension::isEventIn(const TCHAR* area)
 {
 	const std::string name = DarkEdif::TStringToUTF8(area);
+	if (!name.empty() && !areas.has(name))
+		areas.note("This event is for the text area \"" + name + "\", which does not exist now");
 	return name.empty() || sameName(name, currentEvent.area);
 }
 
@@ -26,7 +28,9 @@ bool Extension::OnLetterTyped(const TCHAR* area) { return isEventIn(area); }
 bool Extension::OnCallTagReached(const TCHAR* area, const TCHAR* call)
 {
 	const std::string name = DarkEdif::TStringToUTF8(call);
-	return isEventIn(area) && (name.empty() || sameName(name, currentEvent.call));
+	const bool reacts = isEventIn(area) && (name.empty() || sameName(name, currentEvent.call));
+	callWasUsed = callWasUsed || reacts;
+	return reacts;
 }
 
 bool Extension::OnWaitingForContinue(const TCHAR* area) { return isEventIn(area); }

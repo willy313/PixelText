@@ -11,6 +11,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 #define _T(text) text
@@ -72,7 +73,7 @@ typedef RunObject* RunObjectMultiPlatPtr;
 #pragma pack (push, 1)
 struct extHeader
 {
-	std::uint32_t extSize;
+	std::uint32_t extSize, extMaxSize;
 };
 #pragma pack (pop)
 
@@ -80,7 +81,14 @@ namespace DarkEdif
 {
 
 struct Size { int width, height; };
-struct Properties { char stored[40]; };
+struct Properties
+{
+	char unchecked[40];
+	bool IsPropChecked(std::string_view) const { return !unchecked[0]; }
+};
+
+inline int runningEvent = -1;                        // Fusion still knows the last event when the events are done
+inline int GetCurrentFusionEventNum(const Extension*) { return runningEvent; }
 
 inline std::string TStringToUTF8(std::string_view text) { return std::string(text); }
 inline std::string UTF8ToTString(std::string_view text) { return std::string(text); }

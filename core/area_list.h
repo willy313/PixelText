@@ -15,6 +15,7 @@ public:
 
 	// An empty name means the first text area. Null when there is none with this name, which is then reported once.
 	TextArea* find(std::string_view name);
+	bool has(std::string_view name) { return position(name) != areas.end(); }
 
 	// Makes a text area that is shown and has no text, with the settings of another one. It replaces one with the same name.
 	// Null when there is no text area to copy.
@@ -36,7 +37,11 @@ public:
 
 	std::vector<Event> takeEvents();
 
-	void warn(std::string message) { outbox.warnings.push_back(std::move(message)); }
+	// Warnings start with the number of the event that they come from. Notes are about what may be meant like that.
+	void tellCurrentEvent(std::function<int()> number) { outbox.currentEvent = std::move(number); }   // 0: none is running
+	void warn(const std::string& message) { outbox.warn(message); }
+	void note(const std::string& message) { warn("Note: " + message); }
+	void noteMissingPictures();             // the buttons without a picture, for each controller
 	std::vector<std::string> takeWarnings();   // each different one only once
 
 	const std::vector<std::unique_ptr<TextArea>>& all() const { return areas; }

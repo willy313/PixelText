@@ -183,8 +183,8 @@ EXPRESSIONS = [
 	SEPARATOR,
 ]
 
-# The list of properties must never change: Fusion projects store the properties in this order (extension/ObjectData.hpp),
-# and their titles tell Editor.cpp which window to open
+# Each change of this list needs a higher Extension::Version, or the objects in older projects break (docs/building.md). The code
+# knows the properties by their titles: Editor.cpp opens the window for a button, and Extension.cpp reads the check box.
 PROPERTIES = [
 	{
 		"Title": "Text areas",
@@ -203,6 +203,12 @@ PROPERTIES = [
 		"Type": "Edit button",
 		"Info": "Opens the window that takes fonts, icons and buttons to another object, or gets them from a file",
 		"DefaultState": "Import or export",
+	},
+	{
+		"Title": "Send errors to output window",
+		"Type": "Checkbox",
+		"Info": "Writes what goes wrong, with the number of the event, to the output window of Fusion's debugger",
+		"DefaultState": True,
 	},
 ]
 

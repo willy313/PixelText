@@ -73,6 +73,11 @@ Extension::Extension(RunObject* const object, const EDITDATA* const edPtr, const
 	platform::coverWindow(rdPtr, platform::window(rhPtr));
 	if (!dataError.empty())
 		areas.warn(dataError);
+	areas.noteMissingPictures();
+#if EditorBuild
+	sendsErrors = edPtr->Props.IsPropChecked("Send errors to output window");   // the title in menus.py
+	areas.tellCurrentEvent([this] { return eventsRun ? DarkEdif::GetCurrentFusionEventNum(this) : 0; });
+#endif
 }
 
 // The SDK's build tool looks for the links between the constructor and this line, so it must stay here
@@ -82,12 +87,14 @@ Extension::~Extension() = default;
 
 REFLAG Extension::Handle()
 {
+	eventsRun = false;
 	platform::coverWindow(rdPtr, platform::window(rhPtr));
 	++framesRun;
 	letGoOfDestroyedObjects();
 	areas.update();
 	triggerEvents();
 	updateDebugger();
+	eventsRun = true;
 	return REFLAG::DISPLAY;
 }
 
@@ -108,7 +115,12 @@ void Extension::triggerEvents()
 	for (Event& event : areas.takeEvents())
 	{
 		currentEvent = std::move(event);
+		callWasUsed = false;
+		eventsRun = true;
 		Runtime.GenerateEvent(conditionFor(currentEvent.kind));
+		eventsRun = false;
+		if (currentEvent.kind == EventKind::CallReached && !callWasUsed)
+			areas.note("Text area \"" + currentEvent.area + "\": No event reacted to [call=" + currentEvent.call + "]");
 	}
 	currentEvent = {};
 }

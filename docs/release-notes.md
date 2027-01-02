@@ -3,6 +3,16 @@ This is a **beta**: everything is in, and it is ready to be tried in real games.
 **Keep a copy of your project before you use it.** The menus can still change before version 1.0. Events that you made with the
 beta may then have to be made again.
 
+## New in beta 2
+
+- **Errors in the output window.** Fusion's debugger now lists what goes wrong, with the number of the event:
+  `Pixel Text: Event 42: There is no text area "dialog"`. Turn it off with *Send errors to output window* in the properties.
+- **More mistakes are found:** letters that the font does not have, text that restarts all the time, misspelled text areas in
+  conditions, buttons without a picture, `[call]` tags that no event uses, and values that are out of range.
+
+**Projects made with beta 1 can be opened.** Fusion tells you once that the new property was added. After you save, the project
+needs beta 2 or newer.
+
 ## Download
 
 **Pixel-Text-….zip** has everything: the extension, the font tool, the button and icon sheet slicer, an example and the user

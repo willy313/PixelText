@@ -119,7 +119,7 @@ TEST("The dialog of the example in the spec works with Fusion's events")
 	game.frames(1);
 	CHECK(!game.text.IsShown("dialog"));
 	CHECK_EQUAL(std::string(game.text.TextAreaOfEvent()), "");  // no event is running any more
-	CHECK_EQUAL(game.problems(), "");
+	CHECK_EQUAL(game.problems(), "Note: Text area \"dialog\": No event reacted to [call=wave]\n");
 }
 
 TEST("Events are only true for their own text area and call name")
@@ -283,7 +283,7 @@ TEST("Every setting has an action")
 	CHECK_EQUAL(screen.at(20, 30), 0xFF112233u);
 	CHECK_EQUAL(screen.at(19, 29), 0xFF445566u);
 	CHECK_EQUAL(screen.at(20 + 17, 30 + 16), 0xFF778899u);
-	CHECK_EQUAL(game.problems(), "");
+	CHECK_EQUAL(game.problems(), "Text area \"main\": The auto size is out of range, so the nearest possible one is used\n");
 }
 
 TEST("Pages, sentences, speed and the waiting symbol can be set by events")
@@ -455,7 +455,8 @@ TEST("Events change the controller, a button, and back")
 	CHECK_EQUAL(width(), 11);                              // still the keyboard
 	game.text.SetController("xbox");
 	CHECK_EQUAL(width(), 13);
-	CHECK_EQUAL(game.problems(), "");
+	CHECK_EQUAL(game.problems(), "Note: The controller \"keyboard\" has no picture for these buttons: map\n");
+	game.text.FusionDebugger.log.clear();
 	game.text.ResetButtons();
 	CHECK_EQUAL(width(), 9);
 	game.text.SetController("gamepad");
@@ -489,4 +490,62 @@ TEST("Animated pictures keep their speed at every frame rate")
 		}
 		CHECK_EQUAL(changes, 5);
 	}
+}
+
+TEST("Warnings have the number of the event that they come from")
+{
+	Game game([](AreaSettings& settings) { settings.typingSpeed = 100; });
+	DarkEdif::runningEvent = 42;
+	game.text.HideTextArea("other");
+	game.text.SetTextSize("", 1000);
+	CHECK_EQUAL(game.problems(), "Event 42: There is no text area \"other\"\n"
+		"Event 42: Text area \"main\": The text size is out of range, so the nearest possible one is used\n");
+	game.text.FusionDebugger.log.clear();
+
+	game.text.SetText("", "[call=door]");                 // no event reacts, which is found out while no event runs
+	CHECK_EQUAL(game.problems(), "Note: Text area \"main\": No event reacted to [call=door]\n");
+	game.text.FusionDebugger.log.clear();
+
+	game.eventSheet = [&](int condition)
+	{
+		if (condition == condition::OnCallTagReached)
+			game.text.OnCallTagReached("mian", "window") || game.text.OnCallTagReached("main", "window");
+	};
+	game.text.SetText("", "[call=window]");
+	CHECK_EQUAL(game.problems() + game.problems(), "Event 42: Note: This event is for the text area \"mian\", which does not exist now\n"
+		"Event 42: Note: This event is for the text area \"mian\", which does not exist now\n");   // the same log twice
+	DarkEdif::runningEvent = -1;
+}
+
+TEST("The property turns the output window off, and the debugger still shows the last problem")
+{
+	SavedObject saved{ Project{} };
+	saved.data->Props.unchecked[0] = 1;
+	RunHeader header;
+	RunObject object{ header, 1, 0, 0 };
+	Extension text{ &object, saved.data, nullptr };
+	text.HideTextArea("other");
+	text.Handle();
+	CHECK_EQUAL(text.FusionDebugger.log, "");
+	CHECK_EQUAL(text.FusionDebugger.lines.front().text, "There is no text area \"other\"");
+}
+
+TEST("An object of an older version keeps its text areas, whatever the size of the new properties")
+{
+	Project project;
+	project.areas.front().text = "Still here";
+	SavedObject old(project);
+	old.data->objSize = { 32, 31 };
+	constexpr std::uint32_t moreProperties = 9;
+	const std::uint32_t sizeBefore = sizeof(EDITDATA) + moreProperties, room = EDITDATA::RoomBehindProps(old.data);
+	auto* const fresh = static_cast<EDITDATA*>(std::calloc(1, sizeBefore + room));
+	fresh->eHeader.extSize = fresh->eHeader.extMaxSize = sizeBefore;
+	CHECK(EDITDATA::MigrateMiddle(nullptr, old.data, fresh));
+	std::string error;
+	CHECK_EQUAL(readObject(fresh, error).areas.front().text + error, "Still here");
+	CHECK_EQUAL(fresh->eHeader.extSize, sizeBefore + room);
+	CHECK_EQUAL(fresh->eHeader.extMaxSize, sizeBefore + room);
+	CHECK_EQUAL(fresh->objSize.height, 31);
+	std::free(fresh);
+	CHECK_EQUAL(EDITDATA::RoomBehindProps(nullptr), 0u);
 }

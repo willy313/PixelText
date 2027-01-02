@@ -3,6 +3,7 @@
 #include "image.h"
 #include "playback.h"
 #include "shapes.h"
+#include <functional>
 
 namespace pixeltext
 {
@@ -19,6 +20,13 @@ struct Outbox
 {
 	std::vector<Event> events;
 	std::vector<std::string> warnings;
+	std::function<int()> currentEvent;      // the number of the event in the event editor that is running; 0: none
+
+	void warn(const std::string& message)
+	{
+		const int event = currentEvent ? currentEvent() : 0;
+		warnings.push_back((event > 0 ? "Event " + std::to_string(event) + ": " : "") + message);
+	}
 };
 
 class TextArea
@@ -70,6 +78,7 @@ private:
 	void drawAgain();
 	void sendEvents();
 	void warn(const std::vector<std::string>& messages);
+	void noticeRestart();
 	Rect inside() const;                    // the area without its padding
 	int pageTop() const;
 	Rect lineArea(const Line& line) const;
@@ -87,6 +96,8 @@ private:
 	Playback playback;
 	bool visible;
 	bool textIsNew = true;                  // Continue is ignored in the frame in which the text was set
+	int framesWithText = 0;                 // since the text was set
+	int restarts = 0;                       // how many times in a row the text was replaced just after it began to be typed
 	std::uint32_t frame = 0;                // for moving letters
 	int pictureTime = 0;                    // when the frames of animated pictures were last looked at
 	unsigned lookNumber = 0;                // 0: before the first text

@@ -17,7 +17,19 @@ struct EDITDATA final
 	std::uint32_t projectStart, projectSize;
 
 	DarkEdif::Properties Props;                 // must be the last, its size varies
+
+#if EditorBuild
+	// When somebody opens an object of an older version, DarkEdif makes new data for it and fills in the properties. These two
+	// take the rest along (ObjectData.cpp): the first tells how much room the block behind the properties needs.
+	static std::uint32_t RoomBehindProps(const EDITDATA* from);
+	static bool MigrateMiddle(mv* mV, const EDITDATA* const from, EDITDATA* const to);
+#endif
 };
 #pragma pack (pop)
+
+#if EditorBuild
+// DarkEdif does not call a function that looks different, and then refuses to open older objects
+static_assert(std::is_invocable_r<bool, decltype(EDITDATA::MigrateMiddle), mv*, const EDITDATA* const, EDITDATA* const>::value);
+#endif
 
 #include "Extension.hpp"

@@ -53,14 +53,20 @@ Unicode* (for built games). The files are in `sdk/MFX`.
    Older projects then still load.
 2. Add a field to the window's table in `extension/AreaFields.cpp`, and an action to `extension/menus.py`.
 
-## Two things that must not change
+## Changing the properties
 
-Text areas, fonts, icons and buttons are saved behind the object's own data (`extension/ObjectData.hpp`). DarkEdif does not know them, and
-two changes would break the objects that people already have:
+Text areas, fonts, icons and buttons are saved behind the object's own data (`extension/ObjectData.hpp`), and DarkEdif does not know
+them. To keep them when somebody opens an older project:
 
-- A higher `Extension::Version`. DarkEdif may then convert the data of old objects, and lose what is behind it. So it stays 1.
-- Another list of properties in `extension/menus.py`. Old objects don't have the new property, and without a higher version
-  DarkEdif does not add it.
+1. Change `PROPERTIES` in `extension/menus.py`, and run it.
+2. Raise `Extension::Version` in `extension/Extension.hpp` by one. Fusion then lets DarkEdif make new data for older objects.
+   Without it they break. Actions, conditions, expressions and repairs don't need this.
+3. `EDITDATA::MigrateMiddle` copies what DarkEdif does not know, and needs a change when other fields are added to `EDITDATA`.
+   DarkEdif reserves the room for it because of a line that `ci/assemble.ps1` changes.
+4. The build converts an object of the first beta with the real extension (`ci/test-upgrade.ps1`). If people already use another
+   version, add an object of that one too.
+
+An older extension can't open a project that a newer one has saved.
 
 ## Making a release
 
@@ -77,7 +83,7 @@ Releases are built with one fixed version of the SDK. Every Monday the newest on
 planned. To update:
 
 1. Look at the last Monday build. If it failed, `ci/assemble.ps1` says which line of the SDK it no longer finds.
-2. Check that `Properties::VersionFlags` in the SDK's `DarkEdif.hpp` has not changed. If it has, old objects would lose their
-   text areas (see above), and `UpdateEditStructure` in `Edittime.cpp` has to keep them.
+2. Check that `Properties::VersionFlags` in the SDK's `DarkEdif.hpp` has not changed. If it has, DarkEdif converts all
+   older objects: `ci/test-upgrade.ps1` must still pass.
 3. Change `SDK_VERSION` in the workflow, and the command above.
 4. Open an older project in Fusion before you publish.

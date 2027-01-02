@@ -4,30 +4,35 @@
 namespace pixeltext
 {
 
-AreaSettings withValidNumbers(AreaSettings s)
+AreaSettings withValidNumbers(AreaSettings s, std::vector<std::string>* corrected)
 {
 	constexpr int farthest = 1'000'000, largestArea = 30'000, longestScroll = 10'000, farthestShadow = 100, lightest = 0xFFFFFF;
-	const auto keepBetween = [](int smallest, int& value, int largest) { value = std::clamp(value, smallest, largest); };
-	const auto keepChoice = [](auto& choice, auto last) { choice = std::clamp(choice, decltype(last){}, last); };
-	keepBetween(-farthest, s.x, farthest);
-	keepBetween(-farthest, s.y, farthest);
-	keepBetween(1, s.width, largestArea);
-	keepBetween(1, s.height, largestArea);
-	keepBetween(0, s.typingSpeed, farthest);
-	keepBetween(0, s.pageScroll, longestScroll);
-	keepBetween(-largestArea, s.symbolX, largestArea);
-	keepBetween(-largestArea, s.symbolY, largestArea);
-	keepBetween(smallestSize, s.textSize, largestSize);
-	keepBetween(-largestArea, s.lineSpacing, largestArea);
-	keepBetween(0, s.padding, largestArea);
-	keepBetween(-farthestShadow, s.shadowX, farthestShadow);
-	keepBetween(-farthestShadow, s.shadowY, farthestShadow);
+	const auto keepBetween = [&](auto smallest, auto& value, auto largest, const char* name)
+	{
+		const auto valid = std::clamp(value, smallest, largest);
+		if (valid != value && corrected)
+			corrected->push_back(std::string("The ") + name + " is out of range, so the nearest possible one is used");
+		value = valid;
+	};
+	keepBetween(-farthest, s.x, farthest, "X position");
+	keepBetween(-farthest, s.y, farthest, "Y position");
+	keepBetween(1, s.width, largestArea, "width");
+	keepBetween(1, s.height, largestArea, "height");
+	keepBetween(0, s.typingSpeed, farthest, "typing speed");
+	keepBetween(0, s.pageScroll, longestScroll, "page scroll");
+	keepBetween(-largestArea, s.symbolX, largestArea, "X offset of the waiting symbol");
+	keepBetween(-largestArea, s.symbolY, largestArea, "Y offset of the waiting symbol");
+	keepBetween(smallestSize, s.textSize, largestSize, "text size");
+	keepBetween(-largestArea, s.lineSpacing, largestArea, "line spacing");
+	keepBetween(0, s.padding, largestArea, "padding");
+	keepBetween(-farthestShadow, s.shadowX, farthestShadow, "X offset of the shadow");
+	keepBetween(-farthestShadow, s.shadowY, farthestShadow, "Y offset of the shadow");
 	for (int* color : { &s.textColor, &s.outlineColor, &s.shadowColor })
 		*color &= lightest;
-	keepChoice(s.autoSize, AutoSize::Height);
-	keepChoice(s.symbolPosition, SymbolPosition::AfterText);
-	keepChoice(s.horizontal, Align::End);
-	keepChoice(s.vertical, Align::End);
+	keepBetween(AutoSize::Off, s.autoSize, AutoSize::Height, "auto size");
+	keepBetween(SymbolPosition::BottomLeft, s.symbolPosition, SymbolPosition::AfterText, "position of the waiting symbol");
+	keepBetween(Align::Start, s.horizontal, Align::End, "alignment");
+	keepBetween(Align::Start, s.vertical, Align::End, "vertical alignment");
 	return s;
 }
 
