@@ -25,10 +25,10 @@ $getSurfacePrototype = "172"   # mmfs2.lib of the SDK has the names for these nu
 @"
 #include <windows.h>
 #include <cstdio>
-extern "C" void unexpected() { std::printf("FAILED: a function of Fusion was called\n"); std::fflush(stdout); TerminateProcess(GetCurrentProcess(), 1); }
+extern "C" void endTest() { std::printf("FAILED: a function of Fusion was called\n"); std::fflush(stdout); TerminateProcess(GetCurrentProcess(), 1); }
 extern "C" BOOL WINAPI surfacePrototype(void**, int, int, int) { return TRUE; }
 "@ | Set-Content "$folder/mmfs2.cpp"
-$exports = $functions | ForEach-Object { "  function$_=" + ($_ -eq $getSurfacePrototype ? "_surfacePrototype@16" : "_unexpected") + " @$_ NONAME" }
+$exports = $functions | ForEach-Object { "  function$_=" + ($_ -eq $getSurfacePrototype ? "_surfacePrototype@16" : "endTest") + " @$_ NONAME" }
 "LIBRARY mmfs2`nEXPORTS`n" + ($exports -join "`n") | Set-Content "$folder/mmfs2.def"
 
 Invoke-Tool "cl /nologo /LD mmfs2.cpp /link /def:mmfs2.def"
